@@ -6,136 +6,136 @@
 <title>Editing subscription – $60 / month</title>
 <style>
   @font-face { font-family: "Wide"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); font-display: block; }
+  @font-face { font-family: "Serif"; font-style: italic; src: url(assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); font-display: block; }
   @font-face { font-family: "Inter"; font-weight: 400; src: url(assets/fonts/inter-latin-400-normal.woff2) format("woff2"); font-display: block; }
   @font-face { font-family: "Inter"; font-weight: 500; src: url(assets/fonts/inter-latin-500-normal.woff2) format("woff2"); font-display: block; }
-  :root { --purple: #a057f3; --lilac: #c9a8ff; --ink: #f4f0ff; --muted: #9a90b3; }
+  /* Same materials as the top of the site (paper, tape, sticky notes, the services purple),
+     laid on the black of the lower half. No glows, no glass. */
+  :root { --purple: #8f5cf0; --shadow: #d9c7fb; --paper: #efeae0; --ink: #1d1a22; --white: #f4f1ea; --muted: #8e8899; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: #000; color: var(--ink); font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; background: #0b0a0c; color: var(--white); font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  #root { position: relative; overflow: hidden; background: url(../../shared/grain.png) #0b0a0c; background-size: 128px 128px; }
+  .scene { position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(64px, 9vw, 150px) clamp(20px, 6vw, 100px); }
 
-  #root { position: relative; overflow: hidden; isolation: isolate;
-    background:
-      url(../../shared/grain.png),
-      radial-gradient(45% 22% at 85% 12%, rgba(140,90,255,.14), rgba(140,90,255,0) 70%),
-      radial-gradient(50% 18% at 10% 48%, rgba(160,87,243,.12), rgba(160,87,243,0) 70%),
-      radial-gradient(60% 20% at 50% 92%, rgba(160,87,243,.22), rgba(160,87,243,0) 70%),
-      #000;
-    background-size: 128px 128px, auto, auto, auto; }
-  .scene { position: relative; max-width: 1280px; margin: 0 auto; padding: clamp(70px, 10vw, 170px) clamp(20px, 6vw, 110px); }
-  .kicker { font: 500 clamp(10px, .9vw, 13px)/1 Inter, sans-serif; letter-spacing: 5px; text-transform: uppercase; color: var(--lilac); margin: 0 0 clamp(18px, 2vw, 30px); }
-  .big { font: 900 clamp(32px, 6vw, 100px)/.98 "Wide", sans-serif; letter-spacing: -.035em; margin: 0; }
-  .mid { font: 900 clamp(24px, 3.6vw, 58px)/1.02 "Wide", sans-serif; letter-spacing: -.03em; margin: 0; }
-  .lead { font-size: clamp(15px, 1.35vw, 20px); line-height: 1.6; color: var(--muted); max-width: 560px; margin: clamp(16px, 1.6vw, 24px) 0 0; }
-  .purple { color: var(--purple); }
-  .outline { color: transparent; -webkit-text-stroke: 1.5px var(--lilac); }
+  /* type */
+  .big { font: 900 clamp(30px, 5.6vw, 92px)/1 "Wide", sans-serif; letter-spacing: -.035em; margin: 0; }
+  .mid { font: 900 clamp(24px, 3.5vw, 56px)/1.04 "Wide", sans-serif; letter-spacing: -.03em; margin: 0; }
+  em { font: italic 400 1.12em/1 "Serif", serif; letter-spacing: 0; color: #c9a8ff; }
+  .lead { font-size: clamp(15px, 1.3vw, 19px); line-height: 1.65; color: #b9b3c4; max-width: 540px; margin: clamp(14px, 1.4vw, 22px) 0 0; }
 
-  /* every [data-a] element gets --p (0..1) from its position on screen as you scroll (see script) */
+  /* a strip of paper with torn ends, used as the little section labels */
+  .label { display: inline-block; padding: .65em 1.3em .6em; margin: 0 0 clamp(18px, 2vw, 30px); background: var(--paper); color: var(--ink);
+    font: 500 clamp(10px, .85vw, 12px)/1 Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase;
+    clip-path: polygon(0 8%, 4% 0, 9% 10%, 14% 2%, 100% 0, 97% 30%, 100% 58%, 96% 100%, 0 100%, 3% 60%); }
+  .label.rise { transform: translateY(calc((1 - var(--p)) * 48px)) rotate(-2deg); }
+  /* tape */
+  .tape { position: absolute; width: 84px; height: 24px; background: rgba(236,230,214,.62); z-index: 2;
+    clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 80%, 96% 100%, 4% 96%, 0 70%, 4% 45%, 0 18%); }
+
+  /* scroll animation: every [data-a] gets --p (0..1, eased) from where it is on screen */
   [data-a] { --p: 0; }
-  .rise { opacity: var(--p); transform-origin: 50% 100%;
-    transform: perspective(900px) translateY(calc((1 - var(--p)) * 70px)) rotateX(calc((1 - var(--p)) * 55deg)); }
-  .soft { filter: blur(calc((1 - var(--p)) * 10px)); }
-  .slide { opacity: var(--p); transform: translateX(calc((1 - var(--p)) * -60px)); }
+  .rise { opacity: var(--p); transform: translateY(calc((1 - var(--p)) * 48px)); }
+  .drop { opacity: var(--p); transform: translateY(calc((1 - var(--p)) * -36px)) rotate(calc(var(--rot, 0deg) + (1 - var(--p)) * 7deg)) scale(calc(1 + (1 - var(--p)) * .06)); }
 
-  /* ---------- 1. the problem: raw clips pile up ---------- */
+  /* ---------- 1. problem: unedited clips pile up (polaroids) ---------- */
   .problem { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 4vw, 70px); align-items: center; }
-  .problem .lines .big { display: block; }
-  .problem .lines .big + .big { margin-top: .18em; }
-  .pile { position: relative; height: clamp(320px, 36vw, 540px); perspective: 1100px; }
-  .clip { --q: 0; position: absolute; left: 50%; top: 50%; width: clamp(110px, 12vw, 180px); aspect-ratio: 9 / 16; border-radius: 14px;
-    background: linear-gradient(160deg, #1f1a2b, #0b0910); border: 1px solid rgba(201,168,255,.16);
-    box-shadow: 0 20px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
-    opacity: var(--q);
-    transform: translate(-50%, -50%) translate(var(--x), calc(var(--y) - (1 - var(--q)) * 240px)) rotateZ(var(--r)) rotateX(calc((1 - var(--q)) * -55deg)); }
-  .clip::before { content: ""; position: absolute; left: 50%; top: 42%; transform: translate(-40%, -50%);
-    border-left: 18px solid rgba(201,168,255,.35); border-top: 11px solid transparent; border-bottom: 11px solid transparent; }
-  .clip b { position: absolute; left: 10px; right: 10px; bottom: 12px; font: 500 10px/1.3 Inter, sans-serif; letter-spacing: 1px; color: #8d84a6; }
-  .clip i { position: absolute; left: 10px; top: 10px; font: normal 500 9px/1 Inter, sans-serif; letter-spacing: 1.5px; color: #ff7b8a; }
-  .clip i::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ff4d63; margin-right: 6px; vertical-align: 1px; }
-  .counter { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: clamp(12px, 1vw, 14px); color: var(--muted); letter-spacing: 1px; }
-  .counter strong { font: 900 clamp(22px, 2.4vw, 36px)/1 "Wide", sans-serif; color: var(--ink); margin-right: 8px; vertical-align: -3px; }
+  .problem .big { display: block; }
+  .problem .big + .big { margin-top: .16em; }
+  .pile { position: relative; height: clamp(330px, 36vw, 540px); }
+  .pol { --q: 0; position: absolute; left: 50%; top: 46%; margin: 0; width: clamp(104px, 11vw, 160px); padding: 7px 7px 30px; background: #f2eee6;
+    box-shadow: 0 14px 28px rgba(0,0,0,.55); opacity: var(--q);
+    transform: translate(-50%, -50%) translate(var(--x), calc(var(--y) - (1 - var(--q)) * 140px)) rotate(calc(var(--r) + (1 - var(--q)) * 12deg)); }
+  .pol .ph { aspect-ratio: 9 / 14; background: linear-gradient(160deg, #2a2730, #121115); position: relative; }
+  .pol .ph::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-40%, -50%);
+    border-left: 16px solid rgba(255,255,255,.35); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  .pol figcaption { position: absolute; left: 8px; right: 8px; bottom: 6px; font: italic 15px/1 "Serif", serif; color: #3a3542; white-space: nowrap; overflow: hidden; }
+  .stamp { position: absolute; right: -10px; top: 18px; padding: 4px 7px; border: 2px solid #d7263d; color: #d7263d; transform: rotate(14deg);
+    font: 900 9px/1 "Wide", sans-serif; letter-spacing: 1px; background: rgba(242,238,230,.85); }
+  .counter { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; color: var(--muted); font-size: clamp(12px, 1vw, 14px); }
+  .counter strong { font: italic 400 clamp(34px, 3.4vw, 52px)/1 "Serif", serif; color: var(--white); margin-right: 8px; vertical-align: -6px; }
 
-  /* ---------- 2. the usual fix costs too much ---------- */
-  .costs { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 28px); margin-top: clamp(28px, 3.4vw, 52px); perspective: 1200px; }
-  .cost { position: relative; padding: clamp(22px, 2.4vw, 38px); border-radius: 20px; background: linear-gradient(160deg, #15111e, #0a080e);
-    border: 1px solid rgba(255,255,255,.07); opacity: var(--p);
-    transform: rotateY(calc((1 - var(--p)) * 25deg)) translateZ(calc((1 - var(--p)) * -120px)); }
-  .cost:nth-child(2) { transform: rotateY(calc((1 - var(--p)) * -25deg)) translateZ(calc((1 - var(--p)) * -120px)); }
-  .cost h3 { font: 900 clamp(17px, 1.7vw, 26px)/1.1 "Wide", sans-serif; margin: 0 0 10px; letter-spacing: -.02em; }
-  .cost p { margin: 0; color: var(--muted); font-size: clamp(14px, 1.1vw, 17px); line-height: 1.55; }
-  .cost .strike { position: absolute; left: 6%; top: 50%; height: 3px; border-radius: 3px; background: #ff4d63; box-shadow: 0 0 12px rgba(255,77,99,.6);
-    width: calc(clamp(0, (var(--p) - .55) * 2.2, 1) * 88%); transform: rotate(-4deg); }
+  /* ---------- 2. cost: two paper notes, crossed out with a marker ---------- */
+  .costs { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(18px, 3vw, 48px); margin-top: clamp(34px, 4vw, 60px); }
+  .note { position: relative; padding: clamp(26px, 2.6vw, 40px) clamp(22px, 2.4vw, 36px) clamp(34px, 3.2vw, 48px); color: var(--ink);
+    background-color: var(--paper);
+    background-image: linear-gradient(rgba(70,40,130,.09) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(70,40,130,.09) 1.5px, transparent 1.5px);
+    background-size: 24px 24px; box-shadow: 0 18px 30px rgba(0,0,0,.45); }
+  .note .tape { left: 50%; top: -11px; margin-left: -42px; transform: rotate(-3deg); }
+  .note h3 { font: 900 clamp(16px, 1.6vw, 24px)/1.1 "Wide", sans-serif; margin: 0 0 10px; letter-spacing: -.02em; }
+  .note p { margin: 0; font-size: clamp(14px, 1.1vw, 16px); line-height: 1.55; color: #4a4552; }
+  .note svg { position: absolute; left: 4%; top: 22%; width: 92%; height: 56%; overflow: visible; pointer-events: none; }
+  .note svg path { fill: none; stroke: #d7263d; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .9;
+    stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, (var(--p) - .5) * 2.4, 1)); vector-effect: non-scaling-stroke; }
 
-  /* ---------- 3. the offer ---------- */
-  .offer { text-align: center; }
-  .offer .lead { margin-left: auto; margin-right: auto; }
-  .stage3d { perspective: 1400px; margin: clamp(30px, 4vw, 60px) auto 0; width: min(520px, 100%); }
-  .price { position: relative; padding: clamp(30px, 3.6vw, 56px) clamp(24px, 3vw, 48px); border-radius: 28px; transform-style: preserve-3d;
-    background: linear-gradient(150deg, #241640 0%, #120c1f 55%, #0a0710 100%);
-    border: 1px solid rgba(201,168,255,.28);
-    box-shadow: 0 40px 90px rgba(90,40,180,.35), inset 0 1px 0 rgba(255,255,255,.08);
-    opacity: var(--p);
-    transform: rotateX(calc((1 - var(--p)) * 35deg + var(--ty, 0deg))) rotateY(calc((1 - var(--p)) * -30deg + var(--tx, 0deg))) scale(calc(.85 + var(--p) * .15));
- }
-  .price::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.12) 48%, rgba(255,255,255,0) 62%);
-    background-size: 250% 100%; background-position: calc(var(--p) * 100%) 0; }
-  .price .tag { font: 500 11px/1 Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase; color: var(--lilac); }
-  .price .amount { font: 900 clamp(64px, 9vw, 140px)/1 "Wide", sans-serif; letter-spacing: -.05em; margin: 14px 0 4px; transform: translateZ(50px);
-    background: linear-gradient(180deg, #fff, #c9a8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .price .per { color: var(--muted); font-size: clamp(14px, 1.2vw, 17px); }
-  .price ul { list-style: none; padding: 0; margin: clamp(22px, 2.4vw, 34px) 0 0; text-align: left; display: grid; gap: 12px; transform: translateZ(30px); }
-  .price li { display: flex; gap: 12px; align-items: baseline; font-size: clamp(15px, 1.25vw, 18px); }
-  .price li::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--purple); box-shadow: 0 0 10px var(--purple); transform: translateY(-1px); }
-  .math { display: grid; gap: clamp(10px, 1.2vw, 16px); justify-items: center; margin-top: clamp(30px, 3.6vw, 54px); }
-  .math div { font: 900 clamp(18px, 2.4vw, 36px)/1.1 "Wide", sans-serif; letter-spacing: -.02em; }
-  .math div span { color: var(--muted); font-family: Inter, sans-serif; font-weight: 400; font-size: .6em; letter-spacing: 0; margin: 0 .3em; }
-  .math .win { color: var(--purple); font-size: clamp(26px, 3.6vw, 56px); }
+  /* ---------- 3. offer: a paper price tag ---------- */
+  .offer { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 70px); align-items: center; }
+  .tagwrap { perspective: 1200px; display: grid; justify-items: center; }
+  .pricetag { --rot: -4deg; position: relative; width: min(420px, 100%); padding: clamp(28px, 3vw, 46px) clamp(26px, 3vw, 44px) clamp(28px, 3vw, 40px) clamp(54px, 5vw, 76px);
+    background-color: var(--paper); color: var(--ink);
+    background-image: linear-gradient(rgba(70,40,130,.08) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(70,40,130,.08) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    clip-path: polygon(14% 0, 100% 0, 100% 100%, 14% 100%, 0 50%);
+    transform: translateY(calc((1 - var(--p)) * -40px)) rotate(calc(var(--rot) + (1 - var(--p)) * 8deg)) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg));
+    opacity: var(--p); }
+  .tagshadow { filter: drop-shadow(0 22px 26px rgba(0,0,0,.5)); }
+  .pricetag .hole { position: absolute; left: clamp(22px, 2.2vw, 32px); top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: #0b0a0c; box-shadow: inset 0 2px 3px rgba(0,0,0,.6); }
+  .pricetag .small { font: 500 11px/1 Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase; color: #6d6577; }
+  .pricetag .amount { font: 900 clamp(60px, 7.4vw, 116px)/1 "Wide", sans-serif; letter-spacing: -.05em; color: var(--purple); text-shadow: 6px -6px 0 var(--shadow); margin: 12px 0 2px; }
+  .pricetag .per { font: italic 22px/1 "Serif", serif; color: #4a4552; }
+  .pricetag ul { list-style: none; padding: 0; margin: clamp(18px, 2vw, 26px) 0 0; display: grid; gap: 9px; }
+  .pricetag li { font-size: clamp(14px, 1.1vw, 16px); padding-left: 22px; position: relative; }
+  .pricetag li::before { content: "✓"; position: absolute; left: 0; color: var(--purple); font-weight: 500; }
+  .math { grid-column: 1 / -1; display: grid; gap: clamp(8px, 1vw, 14px); margin-top: clamp(20px, 3vw, 40px); }
+  .math div { font: 900 clamp(18px, 2.4vw, 36px)/1.15 "Wide", sans-serif; letter-spacing: -.02em; }
+  .math div em { font-size: 1.15em; margin: 0 .15em; }
+  .math .win { color: var(--purple); text-shadow: 5px -5px 0 #3b2470; font-size: clamp(26px, 3.8vw, 60px); }
 
   /* ---------- 3b. one clip, two versions ---------- */
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 70px); align-items: center; }
-  .split { position: relative; height: clamp(300px, 34vw, 500px); perspective: 1200px; }
-  .split .v { position: absolute; left: 50%; top: 50%; width: clamp(110px, 12vw, 180px); aspect-ratio: 9 / 16; border-radius: 16px;
-    border: 1px solid rgba(201,168,255,.2); box-shadow: 0 24px 50px rgba(0,0,0,.6); }
-  .split .v i { position: absolute; left: 12px; top: 12px; font: normal 500 10px/1 Inter, sans-serif; letter-spacing: 2px; color: rgba(255,255,255,.75); }
-  .split .v b { position: absolute; left: 12px; right: 12px; bottom: 14px; font: 900 clamp(12px, 1.1vw, 16px)/1.1 "Wide", sans-serif; }
-  .split .raw { background: linear-gradient(160deg, #2a2433, #121016); z-index: 2;
-    opacity: calc(1 - var(--p) * .85); transform: translate(-50%, -50%) scale(calc(1 - var(--p) * .15)); }
-  .split .a { background: linear-gradient(160deg, #8a3ff0, #3a1670); opacity: var(--p);
-    transform: translate(-50%, -50%) translateX(calc(var(--p) * -62%)) rotateY(calc(var(--p) * 16deg)) rotateZ(calc(var(--p) * -6deg)); }
-  .split .b { background: linear-gradient(160deg, #e8dcff, #8f6ad8); color: #1c1030; opacity: var(--p);
-    transform: translate(-50%, -50%) translateX(calc(var(--p) * 62%)) rotateY(calc(var(--p) * -16deg)) rotateZ(calc(var(--p) * 6deg)); }
-  .split .b i { color: rgba(28,16,48,.7); }
+  .split { position: relative; height: clamp(320px, 34vw, 500px); }
+  .split .pol { top: 50%; }
+  .split .pol.raw { z-index: 2; opacity: calc(1 - var(--p) * .9); transform: translate(-50%, -50%) rotate(-2deg) scale(calc(1 - var(--p) * .12)); }
+  .split .pol.a { transform: translate(-50%, -50%) translateX(calc(var(--p) * -64%)) rotate(calc(var(--p) * -7deg)); opacity: var(--p); }
+  .split .pol.b { transform: translate(-50%, -50%) translateX(calc(var(--p) * 64%)) rotate(calc(var(--p) * 6deg)); opacity: var(--p); }
+  .split .pol.a .ph { background: linear-gradient(160deg, #8f5cf0, #3b2470); }
+  .split .pol.b .ph { background: linear-gradient(160deg, #e8dcff, #a88be6); }
+  .split .pol .tape { left: 50%; top: -10px; margin-left: -35px; transform: rotate(4deg); width: 70px; }
 
-  /* ---------- 4. how it works ---------- */
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2vw, 26px); margin-top: clamp(28px, 3.4vw, 52px); perspective: 1200px; }
-  .step { padding: clamp(22px, 2.4vw, 36px); border-radius: 20px; background: linear-gradient(170deg, #16101f, #09070d); border: 1px solid rgba(255,255,255,.07);
-    opacity: var(--p); transform-origin: 50% 100%;
-    transform: translateY(calc((1 - var(--p)) * 90px)) rotateX(calc((1 - var(--p)) * -40deg)); }
-  .step .n { font: 900 clamp(34px, 4vw, 60px)/1 "Wide", sans-serif; letter-spacing: -.04em; }
-  .step h3 { font: 900 clamp(16px, 1.5vw, 22px)/1.15 "Wide", sans-serif; margin: 18px 0 8px; letter-spacing: -.02em; }
-  .step p { margin: 0; color: var(--muted); font-size: clamp(14px, 1.05vw, 16px); line-height: 1.55; }
+  /* ---------- 4. how it works: the services sticky notes ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 3vw, 44px); margin-top: clamp(36px, 4vw, 64px); }
+  .sticky { position: relative; aspect-ratio: 430 / 470; color: #2a1f45; }
+  .sticky .back { position: absolute; left: -3%; top: 7%; width: 98%; height: 94%; background: #b994f6;
+    clip-path: polygon(0 0, 100% 0, 100% 94%, 92% 97%, 84% 94%, 76% 98%, 66% 95%, 56% 98%, 46% 94%, 36% 97%, 26% 94%, 16% 98%, 6% 95%, 0 97%); }
+  .sticky img { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.25) hue-rotate(210deg) brightness(1.06); }
+  .sticky .txt { position: absolute; left: 12%; right: 12%; top: 30%; bottom: 10%; }
+  .sticky .n { font: italic 400 clamp(34px, 3.4vw, 52px)/1 "Serif", serif; color: var(--purple); }
+  .sticky h3 { font: 900 clamp(15px, 1.5vw, 22px)/1.1 "Wide", sans-serif; margin: 6px 0 8px; letter-spacing: -.02em; }
+  .sticky p { margin: 0; font-size: clamp(13px, 1vw, 15px); line-height: 1.5; color: #4a3f63; }
+  .steps .sticky:nth-child(1) { --rot: -3deg; } .steps .sticky:nth-child(2) { --rot: 2deg; } .steps .sticky:nth-child(3) { --rot: -1.5deg; }
 
-  /* ---------- 5. call to action ---------- */
-  .cta-scene { text-align: center; padding-bottom: clamp(90px, 12vw, 200px); }
-  .cta { position: relative; display: inline-flex; align-items: center; gap: 14px; margin-top: clamp(30px, 3.4vw, 50px);
-    padding: clamp(16px, 1.5vw, 22px) clamp(26px, 2.6vw, 40px); border-radius: 999px; text-decoration: none; overflow: hidden;
-    font: 500 clamp(15px, 1.25vw, 18px)/1 Inter, sans-serif; color: #fff; letter-spacing: .3px;
-    background: linear-gradient(135deg, #b678ff, #8a3ff0); box-shadow: 0 16px 40px rgba(140,70,240,.45), inset 0 1px 0 rgba(255,255,255,.25);
-    transform: translate(var(--mx, 0px), var(--my, 0px)); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
-  .cta:hover { box-shadow: 0 22px 60px rgba(140,70,240,.6), inset 0 1px 0 rgba(255,255,255,.3); }
-  .cta::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
-    transform: translateX(-120%); animation: shine 3.2s ease-in-out infinite; }
-  .cta .arrow { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.18); transition: transform .25s; }
-  .cta:hover .arrow { transform: translateX(4px); }
-  .cta:active { transform: translate(var(--mx, 0px), var(--my, 0px)) scale(.97); }
-  @keyframes shine { 60%, 100% { transform: translateX(120%); } }
-  .note { margin-top: 18px; font-size: 12px; color: #6f6788; letter-spacing: .5px; }
+  /* ---------- 5. call to action: a paper ticket ---------- */
+  .cta-scene { text-align: center; padding-bottom: clamp(90px, 11vw, 180px); }
+  .ticket { --rot: -2deg; position: relative; display: inline-flex; align-items: stretch; margin-top: clamp(34px, 4vw, 56px); text-decoration: none; color: var(--ink);
+    filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); opacity: var(--p);
+    transform: translate(var(--mx, 0px), var(--my, 0px)) translateY(calc((1 - var(--p)) * 40px)) rotate(var(--rot));
+    transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .ticket:hover { --rot: 0deg; }
+  .ticket .main { background: var(--paper); padding: clamp(16px, 1.5vw, 22px) clamp(22px, 2.4vw, 36px); font: 500 clamp(15px, 1.25vw, 18px)/1.2 Inter, sans-serif;
+    display: flex; align-items: center; border-radius: 6px 0 0 6px; }
+  .ticket .stub { background: var(--purple); color: #fff; display: grid; place-items: center; padding: 0 clamp(16px, 1.4vw, 22px); border-radius: 0 6px 6px 0;
+    border-left: 2px dashed rgba(29,26,34,.45); font-size: 22px; }
+  .ticket .stub span { transition: transform .25s; }
+  .ticket:hover .stub span { transform: translateX(3px); }
+  .ticket .tape { left: -18px; top: -8px; transform: rotate(-24deg); width: 64px; }
+  .ticket:active .main { background: #e4ddd0; }
+  .fine { margin-top: 18px; font: italic 18px/1.3 "Serif", serif; color: var(--muted); }
 
   @media (max-width: 760px) {
-    .problem { grid-template-columns: 1fr; }
-    .pile { height: 360px; margin-top: 20px; }
-    .costs, .steps, .two { grid-template-columns: 1fr; }
+    .problem, .offer, .two { grid-template-columns: 1fr; }
+    .costs { grid-template-columns: 1fr; gap: 34px; }
+    .steps { grid-template-columns: 1fr; max-width: 320px; margin-left: auto; margin-right: auto; }
+    .pile, .split { height: 340px; }
   }
-  @media (prefers-reduced-motion: reduce) { .cta::before { animation: none; } }
 </style>
 <script src="../../shared/layer.js"></script>
 </head>
@@ -144,41 +144,46 @@
 
   <!-- 1. the problem -->
   <section class="scene problem">
-    <div class="lines">
-      <p class="kicker slide" data-a>The problem</p>
-      <span class="big rise soft" data-a>You film every&nbsp;day.</span>
-      <span class="big rise soft" data-a>You run a&nbsp;business.</span>
-      <span class="big rise soft" data-a>You go to&nbsp;work.</span>
-      <span class="big rise soft purple" data-a>Who edits?</span>
+    <div>
+      <span class="label rise" data-a>The problem</span>
+      <span class="big rise" data-a>You film every day.</span>
+      <span class="big rise" data-a>You run a business.</span>
+      <span class="big rise" data-a>You go to work.</span>
+      <span class="big rise" data-a>Who <em>edits?</em></span>
       <p class="lead rise" data-a>Your footage keeps coming in, but the hours to cut it never do. The clips sit in your camera roll and the posts never go out.</p>
     </div>
-    <div class="pile" id="pile" data-a><div class="counter"><strong id="count">0</strong>clips waiting to be edited</div></div>
+    <div class="pile" id="pile"><div class="counter"><strong id="count">0</strong>clips waiting to be edited</div></div>
   </section>
 
   <!-- 2. the usual fix -->
   <section class="scene">
-    <p class="kicker slide" data-a>The usual fix</p>
-    <h2 class="mid rise soft" data-a>Editors cost <span class="outline">too much.</span></h2>
+    <span class="label rise" data-a>The usual fix</span>
+    <h2 class="mid rise" data-a>Editors cost <em>too much.</em></h2>
     <div class="costs">
-      <div class="cost" data-a><h3>A full-time editor</h3><p>A salary every month, even in the weeks you post nothing.</p><span class="strike"></span></div>
-      <div class="cost" data-a><h3>A freelancer per video</h3><p>You pay again for every single edit, and wait in their queue.</p><span class="strike"></span></div>
+      <div class="note drop" data-a style="--rot:-2deg"><span class="tape"></span><h3>A full-time editor</h3><p>A salary every month, even in the weeks you post nothing.</p>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none"><path pathLength="1" d="M2 30 C 20 22, 35 34, 52 20 S 80 8, 98 14"/></svg></div>
+      <div class="note drop" data-a style="--rot:1.5deg"><span class="tape"></span><h3>A freelancer per video</h3><p>You pay again for every single edit, and wait in their queue.</p>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none"><path pathLength="1" d="M2 12 C 22 20, 40 6, 58 18 S 84 32, 98 26"/></svg></div>
     </div>
   </section>
 
   <!-- 3. the offer -->
   <section class="scene offer">
-    <p class="kicker rise" data-a>There is a better way</p>
-    <h2 class="mid rise soft" data-a>Your own editor,<br><span class="purple">on a subscription.</span></h2>
-    <p class="lead rise" data-a>One flat price. You send the footage, I send back finished videos, every single day.</p>
-    <div class="stage3d"><div class="price" id="price" data-a>
-      <div class="tag">Monthly plan</div>
+    <div>
+      <span class="label rise" data-a>There is a better way</span>
+      <h2 class="mid rise" data-a>Your own editor, <em>on a subscription.</em></h2>
+      <p class="lead rise" data-a>One flat price. You send the footage, I send back finished videos, every single day.</p>
+    </div>
+    <div class="tagwrap tagshadow"><div class="pricetag" id="price" data-a>
+      <span class="hole"></span>
+      <div class="small">Monthly plan</div>
       <div class="amount">$60</div>
       <div class="per">per month</div>
       <ul><li>2 edits every day: one clip, two styles</li><li>For a full month</li><li>Edited by me, ready to post</li></ul>
     </div></div>
     <div class="math">
-      <div class="rise" data-a>2 videos <span>×</span> 30 days <span>=</span> 60 videos</div>
-      <div class="rise" data-a>$60 <span>÷</span> 60 videos <span>=</span></div>
+      <div class="rise" data-a>2 videos <em>×</em> 30 days <em>=</em> 60 videos</div>
+      <div class="rise" data-a>$60 <em>÷</em> 60 videos <em>=</em></div>
       <div class="rise win" data-a>about $1 a video</div>
     </div>
   </section>
@@ -186,35 +191,36 @@
   <!-- 3b. why two: one raw clip, two versions (main post + trial reel) -->
   <section class="scene two">
     <div>
-      <p class="kicker slide" data-a>Why two a day</p>
-      <h2 class="mid rise soft" data-a>One clip.<br><span class="purple">Two versions.</span></h2>
+      <span class="label rise" data-a>Why two a day</span>
+      <h2 class="mid rise" data-a>One clip. <em>Two versions.</em></h2>
       <p class="lead rise" data-a>Trial reels have to be different from what you post on your main feed. Most people re-post the same video with a few small tweaks.</p>
       <p class="lead rise" data-a>I take one raw clip and edit it twice: the same story, in two different styles. One goes on your main feed, the other on your trial reel.</p>
     </div>
-    <div class="split" id="split" data-a>
-      <div class="v raw"><i>RAW CLIP</i><b>Your footage</b></div>
-      <div class="v a"><i>STYLE A</i><b>Main post</b></div>
-      <div class="v b"><i>STYLE B</i><b>Trial reel</b></div>
+    <div class="split" data-a>
+      <figure class="pol raw"><div class="ph"></div><figcaption>your raw clip</figcaption></figure>
+      <figure class="pol a"><span class="tape"></span><div class="ph"></div><figcaption>style A · main post</figcaption></figure>
+      <figure class="pol b"><span class="tape"></span><div class="ph"></div><figcaption>style B · trial reel</figcaption></figure>
     </div>
   </section>
 
   <!-- 4. how it works -->
   <section class="scene">
-    <p class="kicker slide" data-a>How it works</p>
-    <h2 class="mid rise soft" data-a>Three steps. <span class="purple">Then just post.</span></h2>
+    <span class="label rise" data-a>How it works</span>
+    <h2 class="mid rise" data-a>Three steps. <em>Then just post.</em></h2>
     <div class="steps">
-      <div class="step" data-a><div class="n outline">01</div><h3>Subscribe</h3><p>Pick the $60 monthly plan.</p></div>
-      <div class="step" data-a><div class="n outline">02</div><h3>Send your clips</h3><p>Share your raw footage whenever you shoot.</p></div>
-      <div class="step" data-a><div class="n purple">03</div><h3>Get 2 versions a day</h3><p>Each day a clip comes back edited in two styles: one for your post, one for your trial reel.</p></div>
+      <div class="sticky drop" data-a><div class="back"></div><img src="assets/note.png" alt=""><div class="txt"><div class="n">01</div><h3>Subscribe</h3><p>Pick the $60 monthly plan.</p></div></div>
+      <div class="sticky drop" data-a><div class="back"></div><img src="assets/note.png" alt=""><div class="txt"><div class="n">02</div><h3>Send your clips</h3><p>Share your raw footage whenever you shoot.</p></div></div>
+      <div class="sticky drop" data-a><div class="back"></div><img src="assets/note.png" alt=""><div class="txt"><div class="n">03</div><h3>Get 2 versions a day</h3><p>Each day a clip comes back edited in two styles: one for your post, one for your trial reel.</p></div></div>
     </div>
   </section>
 
   <!-- 5. call to action -->
   <section class="scene cta-scene">
-    <h2 class="big rise soft" data-a>Stop editing.</h2>
-    <h2 class="big rise soft purple" data-a>Start posting.</h2>
-    <a class="cta rise" data-a id="cta" href="../../subscription.html" target="_top">See how the subscription works <span class="arrow">&rarr;</span></a>
-    <p class="note">Just the details: how it works, how you send clips, and past work.</p>
+    <h2 class="big rise" data-a>Stop editing.</h2>
+    <h2 class="big rise" data-a><em>Start posting.</em></h2>
+    <a class="ticket" data-a id="cta" href="../../subscription.html" target="_top">
+      <span class="tape"></span><span class="main">See how the subscription works</span><span class="stub"><span>&rarr;</span></span></a>
+    <p class="fine rise" data-a>Just the details: how it works, how you send clips, and past work.</p>
   </section>
 </div>
 
@@ -222,54 +228,60 @@
 const $ = id => document.getElementById(id);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-/* raw clips that pile up as you scroll through the problem */
-const CLIPS = 9, NAMES = ["RAW_0142.MP4", "IMG_3381.MOV", "VLOG_DAY12.MP4", "CLIENT_BTS.MOV", "RAW_0157.MP4", "PODCAST_EP4.MP4", "REEL_IDEA.MOV", "RAW_0163.MP4", "UNBOXING.MOV"];
+/* unedited clips (polaroids) that pile up as the problem scrolls past */
+const NAMES = ["raw_0142.mp4", "vlog day 12", "client bts", "raw_0157.mp4", "podcast ep 4", "reel idea", "unboxing", "raw_0163.mp4", "gym clip"];
 let q = 5; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
-const clips = NAMES.slice(0, CLIPS).map((n, i) => {
-  const c = document.createElement("div"); c.className = "clip";
-  c.style.setProperty("--x", ((rnd() - .5) * 150).toFixed(1) + "%");   // % of a card width: a loose, messy pile
-  c.style.setProperty("--y", ((rnd() - .5) * 26 - i * 1.5).toFixed(1) + "px");
-  c.style.setProperty("--r", ((rnd() - .5) * 34).toFixed(1) + "deg");
-  c.innerHTML = `<i>UNEDITED</i><b>${n}</b>`;
+const clips = NAMES.map((n, i) => {
+  const c = document.createElement("figure"); c.className = "pol";
+  c.style.setProperty("--x", ((rnd() - .5) * 150).toFixed(1) + "%");
+  c.style.setProperty("--y", ((rnd() - .5) * 40 - i * 2).toFixed(1) + "px");
+  c.style.setProperty("--r", ((rnd() - .5) * 30).toFixed(1) + "deg");
+  c.innerHTML = `<div class="ph"></div><figcaption>${n}</figcaption>${i % 3 === 1 ? '<span class="stamp">UNEDITED</span>' : ""}`;
   $("pile").appendChild(c); return c;
 });
 
-/* scroll progress: where each element is in the visible screen (works inside index.html's iframe and on its own) */
-const anims = [...document.querySelectorAll("[data-a]")];
-const host = () => { try { return Layer.embedded && window.frameElement ? { off: frameElement.getBoundingClientRect().top, vh: parent.innerHeight } : null; } catch (e) { return null; } };
-let lastKey = "";
+/* ---------- smooth scroll animation ----------
+   Positions are measured once (and again on resize), not every frame: per frame there is ONE read
+   (where this section is on the page) and then only writes, so the browser never recalculates layout
+   mid-frame. Each value eases toward its target, so wheel steps glide instead of jumping. */
+const items = [...document.querySelectorAll("[data-a]")].map(el => ({ el, top: 0, h: 0, cur: 0, tgt: 0 }));
+const pile = { top: 0, h: 0, cur: 0, tgt: 0 };
+const docTop = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+function measure() {
+  items.forEach(it => { it.top = docTop(it.el); it.h = it.el.offsetHeight; });
+  pile.top = docTop($("pile")); pile.h = $("pile").offsetHeight;
+}
+new ResizeObserver(measure).observe($("root"));
+const view = () => { try { if (Layer.embedded && window.frameElement) return { off: frameElement.getBoundingClientRect().top, vh: parent.innerHeight }; } catch (e) {} return { off: -scrollY, vh: innerHeight }; };
+const ease = (it, k = .16) => { const d = it.tgt - it.cur; if (Math.abs(d) < .0015) { if (it.cur === it.tgt) return false; it.cur = it.tgt; } else it.cur += d * k; return true; };
+
 function frame() {
-  const h = host(), off = h ? h.off : 0, vh = h ? h.vh : innerHeight;
-  const key = off.toFixed(1) + "|" + vh + "|" + scrollY; if (key === lastKey) return; lastKey = key;   // nothing moved: no work
-  for (const el of anims) {
-    const top = el.getBoundingClientRect().top + off;
-    const r = el.getBoundingClientRect(), bottom = top + r.height;
-    // 0 when it enters at the bottom, 1 when it reaches the middle -- or as soon as it is fully on screen,
-    // so the last items (the button) finish even though the page ends before they reach the middle
-    const p = bottom <= vh * .98 ? 1 : clamp((vh * .96 - top) / (vh * .5));
-    el.style.setProperty("--p", p.toFixed(3));
+  const { off, vh } = view();
+  for (const it of items) {
+    const top = it.top + off, bottom = top + it.h;
+    it.tgt = bottom <= vh * .98 ? 1 : clamp((vh * .96 - top) / (vh * .45));   // fully on screen -> done (so the last items finish)
+    if (ease(it)) it.el.style.setProperty("--p", it.cur.toFixed(4));
   }
-  // pile: clips drop in one by one while the pile crosses the screen
-  const pr = $("pile").getBoundingClientRect(), pp = clamp((vh * .95 - (pr.top + off)) / (vh * .8 + pr.height * .3));
-  clips.forEach((c, i) => c.style.setProperty("--q", clamp(pp * (CLIPS + 1) - i).toFixed(3)));
-  $("count").textContent = Math.round(pp * 37);
+  pile.tgt = clamp((vh * .95 - (pile.top + off)) / (vh * .75 + pile.h * .3));
+  if (ease(pile, .12)) {
+    clips.forEach((c, i) => c.style.setProperty("--q", clamp(pile.cur * (clips.length + 1) - i).toFixed(4)));
+    $("count").textContent = Math.round(pile.cur * 37);
+  }
 }
 
-/* the price card tilts toward the pointer */
+/* price tag leans toward the pointer; ticket button follows it a little (magnetic) */
 const price = $("price");
 price.addEventListener("pointermove", e => { const r = price.getBoundingClientRect();
-  price.style.setProperty("--tx", ((e.clientX - r.left) / r.width - .5) * 14 + "deg");
-  price.style.setProperty("--ty", ((e.clientY - r.top) / r.height - .5) * -14 + "deg"); });
+  price.style.setProperty("--tx", ((e.clientX - r.left) / r.width - .5) * 12 + "deg");
+  price.style.setProperty("--ty", ((e.clientY - r.top) / r.height - .5) * -12 + "deg"); });
 price.addEventListener("pointerleave", () => { price.style.setProperty("--tx", "0deg"); price.style.setProperty("--ty", "0deg"); });
-
-/* the button leans toward the pointer (magnetic) */
 const cta = $("cta");
 cta.addEventListener("pointermove", e => { const r = cta.getBoundingClientRect();
-  cta.style.setProperty("--mx", (e.clientX - r.left - r.width / 2) * .18 + "px");
-  cta.style.setProperty("--my", (e.clientY - r.top - r.height / 2) * .3 + "px"); });
+  cta.style.setProperty("--mx", (e.clientX - r.left - r.width / 2) * .12 + "px");
+  cta.style.setProperty("--my", (e.clientY - r.top - r.height / 2) * .25 + "px"); });
 cta.addEventListener("pointerleave", () => { cta.style.setProperty("--mx", "0px"); cta.style.setProperty("--my", "0px"); });
 
-document.fonts.ready.then(() => Layer.start($("root"), frame));
+document.fonts.ready.then(() => { measure(); Layer.start($("root"), frame); });
 </script>
 </body>
 </html>
