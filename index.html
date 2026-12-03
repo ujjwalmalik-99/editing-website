@@ -22,6 +22,8 @@
   #showreel { height: 75vw; margin-top: -38%; z-index: 2; pointer-events: none; }
   /* shredded-paper separator: a torn edge with a soft shadow under it, laid over the seam between two layers.
      Height 0 in the flow, so it never pushes or hides content. */
+  /* bookshelf: its top 14% is a transparent-to-black fade laid over the bottom of the influencer */
+  #work { height: 90vw; margin-top: -14%; z-index: 3; }
   .tear { position: relative; height: 0; z-index: 3; pointer-events: none; }
   .tear svg { position: absolute; left: 0; top: calc(-1 * clamp(10px, 1.1vw, 18px)); width: 100%; height: clamp(26px, 2.8vw, 46px); overflow: visible; }
   /* ---------- entry loader: short, minimal; sections start only after it leaves ---------- */
@@ -50,6 +52,7 @@
 <iframe class="tall"    data-src="hello/index.html"           title="Hello"></iframe>
 <iframe class="tall"    data-src="services/index.html"        title="Services"></iframe>
 <iframe id="showreel"   data-src="influencer-animation-web/index.html?embed" title="Showreel"></iframe>
+<iframe id="work"       data-src="bookshelf/index.html"        title="My work"></iframe>
 
 <script>
 /* ---------- entry loader ----------

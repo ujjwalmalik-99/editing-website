@@ -7,8 +7,10 @@ Edit the `BOOKS` list at the top of the `<script>` in `index.html`. One entry = 
 
 ```js
 { title: "Brand Film", color: "#5b3fc8",            // spine text + spine colour
-  thumb: "assets/thumbs/my-thumb.jpg",              // cover image, 9:16
-  video: "assets/videos/my-video.mp4",              // 9:16 mp4 file or full https URL (first page)
+  thumb: "https://.../cover.jpg",                   // cover image (9:16): a file in assets/thumbs or any image link;
+                                                    //   "" + a YouTube video = its own thumbnail
+  video: "https://youtube.com/shorts/XXXXXXXXXXX",  // a file, or a link: YouTube / Shorts, Instagram reel, Vimeo,
+                                                    //   Google Drive ("anyone with the link"), or a direct .mp4 link
   tag: "Commercial", year: 2024, client: "Client", details: "What you did..." }
 ```
 

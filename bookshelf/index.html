@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Work – Bookshelf</title>
 <style>
   @font-face { font-family: "Serif"; font-weight: 400; src: url(assets/fonts/playfair-display-latin-400-normal.woff2) format("woff2"); }
@@ -10,11 +10,18 @@
   @font-face { font-family: "Inter"; src: url(assets/fonts/inter-latin-400-normal.woff2) format("woff2"); }
   :root { --accent: #a77bff; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #070708; color: #eee; font-family: Inter, sans-serif; overflow: hidden; user-select: none; }
-  #stage { position: fixed; inset: 0; touch-action: pan-y; cursor: grab;
-    background: radial-gradient(ellipse 70% 55% at 50% 52%, #1c1a22 0%, #0b0b0d 60%, #050506 100%); }
+  html, body { margin: 0; background: #000; color: #eee; font-family: Inter, sans-serif; overflow-x: hidden; user-select: none; }
+  html.embed, html.embed body { background: transparent; }
+  /* section = fade (laid over the bottom of the influencer, so it melts into darkness) + the shelf */
+  #root { position: relative; width: 100%; }
+  #fade { height: 0; padding-top: 14%; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.55) 45%, #000); }
+  #stage { position: relative; width: 100%; overflow: hidden; touch-action: pan-y; cursor: grab;
+    background:
+      linear-gradient(#000, rgba(0,0,0,0) 26%),                                   /* continues the fade: no line */
+      radial-gradient(55% 28% at 50% 20%, rgba(140,90,255,.14), rgba(140,90,255,0) 70%),
+      radial-gradient(ellipse 70% 55% at 50% 56%, #1c1a22 0%, #0b0b0d 60%, #000 100%); }
   #stage.drag { cursor: grabbing; }
-  header { position: absolute; top: 4vh; left: 0; right: 0; text-align: center; pointer-events: none; }
+  header { position: absolute; top: 5%; left: 0; right: 0; text-align: center; pointer-events: none; }
   header h1 { margin: 0; font: 700 clamp(20px, 2.2vw, 30px) "Serif", serif; letter-spacing: 6px; color: #f3ecff; }
   header p { margin: 6px 0 0; font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: #8d86a0; }
 
@@ -50,7 +57,7 @@
   #caption { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
   #caption h2 { margin: 0; font: 400 clamp(20px, 2vw, 28px) "Serif", serif; color: #fff; transition: opacity .25s; }
   #caption p { margin: 6px 0 0; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #9d95b3; }
-  #bar { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); width: min(260px, 50vw); height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; }
+  #bar { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: min(260px, 50vw); height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; }
   #bar i { position: absolute; top: 0; height: 100%; background: var(--accent); border-radius: 2px; }
 
   /* ---------- open book ---------- */
@@ -61,7 +68,8 @@
   #bk { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; opacity: 0; }
   .page { position: absolute; inset: 0; background: url(assets/paper.png) #efe8d8; background-size: 256px; background-blend-mode: multiply; border-radius: 2px 8px 8px 2px;
     box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 18px 0 30px -18px rgba(0,0,0,.45); padding: 5%; }
-  #right video { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; background: #000; }
+  /* the video page is always 9:16; the video is shown whole (never cropped), links play in an embedded player */
+  #right video, #right iframe { width: 100%; height: 100%; object-fit: contain; border: 0; border-radius: 4px; display: block; background: #000; }
   #lid { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.6,.05,.25,1); }
   #lid > div { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
   #lidFront { border-radius: 3px 8px 8px 3px; }
@@ -76,18 +84,21 @@
     background: rgba(20,20,24,.8); color: #fff; font-size: 20px; cursor: pointer; opacity: 0; transition: opacity .3s; }
   #reader.open #close { opacity: 1; }
 </style>
+<script src="../shared/layer.js"></script>
 </head>
-<body>
+<script>if (parent !== window) document.documentElement.classList.add("embed");</script>
+<div id="root"><div id="fade"></div>
 <div id="stage">
   <header><h1>MY WORK</h1><p>swipe the shelf · tap a book</p></header>
   <div id="scene"><div id="world"><div id="plank"></div></div></div>
   <div id="caption"><h2></h2><p></p></div>
   <div id="bar"><i></i></div>
 </div>
+</div>
 
 <div id="reader"><div id="veil"></div>
   <div id="bk">
-    <div class="page" id="right"><video id="vid" playsinline controls preload="none"></video></div>
+    <div class="page" id="right"></div>
     <div id="lid"><div id="lidFront"><img alt=""></div>
       <div id="lidBack"><small></small><h3></h3><p></p><div class="meta"></div></div></div>
   </div>
@@ -97,7 +108,10 @@
 <script>
 /* ======================================================================
    BOOKS – one entry = one book (no extra books are added).
-   thumb : cover image, 9:16      video : mp4 file or URL, shown on the first page (9:16)
+   thumb : cover image (9:16) – a file in assets/thumbs or any image link (https://...).
+           Leave it "" for a YouTube video and its thumbnail is used.
+   video : a file (assets/videos/x.mp4) or a link: YouTube / Shorts, Instagram reel, Vimeo,
+           Google Drive (file shared "anyone with the link"), or a direct .mp4 link.
    ====================================================================== */
 const BOOKS = [
   { title: "Brand Film",   color: "#4b2a8c", thumb: "assets/thumbs/t1.jpg", video: "assets/videos/v1.mp4", tag: "Commercial",      year: 2024, client: "Client name", details: "Write what you did on this project: concept, edit, colour, motion." },
@@ -111,9 +125,12 @@ const BOOKS = [
 /* ====================================================================== */
 const $ = id => document.getElementById(id);
 const N = BOOKS.length;
-let H, CW, T, GAP;                               // book height, cover width (9:16), thickness, gap
+let H, CW, T, GAP, W, SH;                         // book height, cover width (9:16), thickness, gap, section width/height
 function sizes() {
-  H = Math.min(innerHeight * .5, 520, innerWidth * .95);
+  W = $("root").clientWidth;
+  SH = W < 640 ? W * 1.45 : Math.max(560, Math.min(W * .56, 860));   // height follows the width (no 100vh inside an iframe)
+  $("stage").style.height = SH + "px";
+  H = Math.min(SH * .5, 520, W * .95);
   CW = H * 9 / 16; T = Math.max(34, H * .13); GAP = Math.max(4, T * .1);
 }
 sizes();
@@ -141,8 +158,8 @@ function layoutFaces() {
     e.spine.querySelector(".ttl").style.fontSize = Math.max(12, T * .36) + "px";
   });
   $("plank").style.top = "0px";
-  $("world").style.top = (innerHeight * .5 + H * .42) + "px";
-  $("caption").style.top = (innerHeight * .5 + H * .42 + 46) + "px";
+  $("world").style.top = (SH * .5 + H * .42) + "px";
+  $("caption").style.top = (SH * .5 + H * .42 + 46) + "px";
 }
 
 /* position along the shelf is a float: 0 .. N-1. Dragging moves it, release snaps. */
@@ -166,12 +183,12 @@ function render() {
   cap.style.opacity = sm(Math.max(0, 1 - Math.abs(pos - k) * 2.2));
   const bw = 100 / N; Object.assign($("bar").firstElementChild.style, { width: bw + "%", left: (pos / Math.max(1, N - 1)) * (100 - bw) + "%" });
 }
-function tick() {
+function tick() {   // one frame (the loop is run by shared/layer.js: only on screen)
   if (!dragging) {                               // spring toward the snapped target
     const f = (target - pos) * .14; vel = vel * .72 + f; pos += vel;
     if (Math.abs(target - pos) < .0005 && Math.abs(vel) < .0005) { pos = target; vel = 0; }
   }
-  render(); requestAnimationFrame(tick);
+  render();
 }
 
 /* touch / pen / mouse drag with momentum, wheel and keys */
@@ -190,7 +207,8 @@ $("stage").addEventListener("pointerup", e => { if (!dragging) return; dragging 
   target = Math.max(0, Math.min(N - 1, Math.round(pos - v * 220 / step()))); vel = 0; });
 $("stage").addEventListener("pointercancel", () => { dragging = false; target = Math.max(0, Math.min(N - 1, Math.round(pos))); });
 let wt; addEventListener("wheel", e => { if (openIdx >= 0) return;
-  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;          // vertical wheel scrolls the page, only sideways moves the shelf
+  const d = e.deltaX;
   pos = Math.max(-.3, Math.min(N - .7, pos + d / step() / 2.2)); target = pos; vel = 0;
   clearTimeout(wt); wt = setTimeout(() => target = Math.max(0, Math.min(N - 1, Math.round(pos))), 120); }, { passive: true });
 addEventListener("keydown", e => { if (e.key === "Escape") closeBook(); if (openIdx >= 0) return;
@@ -216,7 +234,7 @@ function openBook(i) {
   $("lidBack").querySelector("h3").textContent = b.title;
   $("lidBack").querySelector("p").textContent = b.details;
   $("lidBack").querySelector(".meta").innerHTML = `Client — ${b.client}<br>Year — ${b.year}`;
-  const v = $("vid"); v.src = b.video;
+  const v = mountVideo(b.video);
   const { w, h } = pageSize();
   $("bk").style.transition = "none"; $("lid").style.transition = "none"; $("lid").style.transform = "rotateY(0deg)";
   setBk(r.left, r.top, w, h, r.height / h); $("bk").style.opacity = 1; els[i].bk.style.visibility = "hidden";
@@ -229,12 +247,12 @@ function openBook(i) {
       setBk(innerWidth / 2, (innerHeight - h) / 2, w, h, 1);
       $("lid").style.transition = ""; $("lid").style.transform = "rotateY(-180deg)";
       $("reader").classList.add("open");
-      setTimeout(() => { if (openIdx === i) v.play().catch(() => {}); }, 650);
+      setTimeout(() => { if (openIdx === i && v.play) v.play().catch(() => {}); }, 650);
     }, 780);
   }));
 }
 function closeBook() {
-  if (openIdx < 0) return; const i = openIdx, v = $("vid"); v.pause();       // video stops when the book closes
+  if (openIdx < 0) return; const i = openIdx; stopVideo();                   // video stops when the book closes
   $("reader").classList.remove("open");
   const { w, h } = pageSize();
   $("lid").style.transform = "rotateY(0deg)"; setBk((innerWidth - w) / 2, (innerHeight - h) / 2, w, h, 1);
@@ -242,14 +260,35 @@ function closeBook() {
     els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect(); els[i].bk.style.visibility = "hidden";
     $("bk").style.transition = "transform .75s cubic-bezier(.6,.05,.25,1)"; setBk(r.left, r.top, w, h, r.height / h);
     $("reader").classList.remove("on");
-    setTimeout(() => { els[i].bk.style.visibility = ""; $("bk").style.opacity = 0; v.removeAttribute("src"); v.load(); openIdx = -1; }, 760);
+    setTimeout(() => { els[i].bk.style.visibility = ""; $("bk").style.opacity = 0; openIdx = -1; }, 760);
   }, 1000);
 }
 $("close").addEventListener("click", closeBook);
 $("veil").addEventListener("click", closeBook);
 
-addEventListener("resize", layoutFaces);
-document.fonts.ready.then(() => { layoutFaces(); target = pos; tick(); });
+/* ---------- video links ---------- */
+function linkInfo(u) {
+  let m;
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/)))
+    return { embed: `https://www.youtube.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0`, thumb: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` };
+  if ((m = u.match(/instagram\.com\/(?:reel|reels|p)\/([\w-]+)/))) return { embed: `https://www.instagram.com/reel/${m[1]}/embed` };
+  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return { embed: `https://player.vimeo.com/video/${m[1]}?autoplay=1` };
+  if ((m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/))) return { embed: `https://drive.google.com/file/d/${m[1]}/preview` };
+  return {};                                       // a file or direct .mp4 link -> plain <video>
+}
+function mountVideo(u) {
+  const box = $("right"), info = linkInfo(u);
+  if (info.embed) { box.innerHTML = `<iframe src="${info.embed}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`; return {}; }
+  box.innerHTML = '<video playsinline controls preload="metadata"></video>';
+  const v = box.firstChild; v.src = u; return v;
+}
+function stopVideo() { const v = $("right").querySelector("video"); if (v) v.pause(); setTimeout(() => { if (openIdx < 0) $("right").innerHTML = ""; }, 1800); }
+// covers: empty thumb + YouTube link -> the video's own thumbnail
+BOOKS.forEach((b, i) => { if (!b.thumb) { b.thumb = linkInfo(b.video).thumb || ""; els[i].cover.querySelector("img").src = b.thumb; } });
+
+new ResizeObserver(() => layoutFaces()).observe($("root"));
+document.fonts.ready.then(() => { layoutFaces(); target = pos;
+  if (window.Layer) Layer.start($("root"), tick); else (function loop() { tick(); requestAnimationFrame(loop); })(); });
 </script>
 </body>
 </html>
