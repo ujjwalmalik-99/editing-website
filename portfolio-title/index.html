@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/paper.css">
+<script>if (parent === window) document.documentElement.classList.add("paper");</script>
+<title>Editor Portfolio</title>
+<style>
+  @font-face { font-family: "Inter"; font-weight: 700; src: url(assets/fonts/inter-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+  html, body { margin: 0; background: transparent; }
+  /* paper comes from ../shared/paper.css; a soft purple glow sits behind the face */
+  #root { width: 100%; display: flex; justify-content: center;
+    background: radial-gradient(30% 60% at 62% 55%, rgba(170,130,245,.28), rgba(170,130,245,0) 70%),
+                radial-gradient(35% 70% at 0% 0%, rgba(200,175,250,.25), rgba(200,175,250,0) 70%); }
+  /* Scales to any width (phone -> desktop); height follows the 8:3 ratio. */
+  #banner { width: 100%; max-width: 2400px; aspect-ratio: 2400 / 900; display: block; overflow: hidden; }
+  body.record #banner { width: 100vw; max-width: none; }
+  .letter { font: 900 290px "Unbounded", sans-serif; }
+</style>
+</head>
+<body>
+<div id="root">
+<svg id="banner" viewBox="0 0 2400 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c085fa"/><stop offset="1" stop-color="#a057f3"/>
+    </linearGradient>
+    <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="140">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- neutral (not purple) shadows -->
+    <filter id="faceShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="10" dy="22" stdDeviation="20" flood-color="#000" flood-opacity=".24"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".12"/>
+    </filter>
+    <filter id="textShadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1b1030" flood-opacity=".12"/>
+    </filter>
+  </defs>
+
+  <g id="content">
+    <text id="editor" fill="#a057f3"></text>
+    <image id="face" href="assets/face.png" filter="url(#faceShadow)"/>
+    <g id="letters" filter="url(#textShadow)"></g>
+    <g id="play"></g>
+  </g>
+</svg>
+</div>
+
+<script>
+/* ======================================================================
+   CONFIG
+   ====================================================================== */
+const CONFIG = {
+  kicker: "EDITOR",          // small word above the P
+  before: "PORTF",           // letters before the face
+  after: "LIO",              // letters after the face
+  face: "assets/face.png",   // transparent PNG, 1119x1284
+  intro: 3.0,                // seconds – plays once
+  period: 5,                 // seconds – alive loop that repeats forever after the intro
+  videoLoops: 2              // loops recorded into the MP4
+};
+CONFIG.duration = CONFIG.intro + CONFIG.period * CONFIG.videoLoops;
+
+/* ======================================================================
+   STORY
+   0.0  "EDITOR / PORTF ▶ LIO" types itself up on one line – the O is a play button
+   1.55 the face pops in where the play button was;
+        the play button shrinks and jumps up into the hair, LIO falls down to the neck line
+   2.7  final frame -> calm alive loop forever (letters breathe, face floats, sheen, ripple)
+   ====================================================================== */
+const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eIn = x => x * x;
+const eOut = x => 1 - Math.pow(1 - x, 3);
+const eExpo = x => x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
+const eInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eBack = (x, c = 1.7) => 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
+const bounce = x => { const n = 7.5625, d = 2.75;
+  if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75;
+  if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; };
+
+const W = 2400;
+// head-bump choreography (seconds)
+const RISE = 1.25, SETTLE = 2.25; let HIT = 1.5, ICON_LAND = 2.3; let G = {}; const LET = [];
+
+function build() {
+  const mk = (s, row) => [...s].map(ch => {
+    const outer = el("g", {}, $("letters")), g = el("g", {}, outer);
+    const a = el("text", { class: "letter", fill: "url(#ink)", x: 0, y: 0 }, g); a.textContent = ch;
+    const b = el("text", { class: "letter", fill: "url(#sheen)", x: 0, y: 0 }, g); b.textContent = ch;
+    const id = "c" + LET.length, clip = el("clipPath", { id }, $("letters")), cr = el("rect", {}, clip);
+    outer.setAttribute("clip-path", `url(#${id})`);
+    const o = { ch, outer, g, a, b, cr, row, i: LET.length }; LET.push(o); return o; });
+  const r1 = mk(CONFIG.before, 1), r2 = mk(CONFIG.after, 2);
+  // real font advances (incl. kerning) measured on the whole row
+  [[r1, CONFIG.before], [r2, CONFIG.after]].forEach(([row, str]) => {
+    const tmp = el("text", { class: "letter", x: 0, y: 0 }, $("letters")); tmp.textContent = str;
+    row.forEach(l => { const bb = l.a.getBBox(); l.adv = bb.width; l.left = bb.x; });
+    tmp.remove(); });
+  const pb = LET[0].a.getBBox();
+  const cv = document.createElement("canvas").getContext("2d"); cv.font = "900 290px Unbounded";
+  const cap = cv.measureText("P").actualBoundingBoxAscent;              // exact cap height
+  const track = 16;
+
+  // final layout (unchanged design): PORTF at eye level, face as the O, LIO at the neck
+  const FH = cap * 2.7, FW = FH * 1119 / 1284;
+  const B1 = 450, faceTop = B1 - .66 * FH, B2 = faceTop + .9 * FH;
+  let x = 0; r1.forEach(l => { l.x = x - l.left; l.y = B1; l.sx = l.x; l.sy = B1; x += l.adv + track; });
+  const w1 = x - track, fx = x + cap * .04;
+  let fxL = fx + FW * .86; r2.forEach(l => { l.x = fxL - l.left; l.y = B2; fxL += l.adv + track; });
+  const end = fxL - track;
+
+  // start layout: one line "PORTF ▶ LIO" on the same baseline as PORTF
+  const iconS = cap * 1.02, iconX = x + iconS / 2 + 4, iconY = B1 - cap / 2;
+  let sx = x + iconS + track + 8; r2.forEach(l => { l.sx = sx - l.left; l.sy = B1; sx += l.adv + track; });
+
+  // clip windows only for the first rise (removed afterwards so nothing is ever cut)
+  LET.forEach(l => Object.entries({ x: l.sx + l.left - 40, y: B1 - cap * 1.5, width: l.adv + 80, height: cap * 1.5 + cap * .2 })
+    .forEach(([k, v]) => l.cr.setAttribute(k, v)));
+
+  // small kicker word above the P
+  const ed = $("editor"); ed.textContent = CONFIG.kicker;
+  Object.assign(ed.style, { font: `700 ${cap * .19}px Inter, sans-serif`, letterSpacing: `${cap * .035}px` });
+  ed.setAttribute("x", pb.x + cap * .03); ed.setAttribute("y", B1 - cap - cap * .075);   // one thin line of air above the P
+
+  const f = $("face"); f.setAttribute("x", fx); f.setAttribute("y", faceTop); f.setAttribute("width", FW); f.setAttribute("height", FH);
+
+  // play button (the O). drawn at unit size 1 and scaled
+  const P = $("play");
+  const ripple = el("rect", { x: -.5, y: -.5, width: 1, height: 1, rx: .3, fill: "none", stroke: "#b06ef7", "stroke-width": .035 }, P);
+  el("rect", { x: -.5, y: -.5, width: 1, height: 1, rx: .3, fill: "url(#ink)", filter: "url(#textShadow)" }, P);
+  el("path", { d: "M-.12 -.2 L.22 0 L-.12 .2 Z", fill: "#fff", stroke: "#fff", "stroke-width": .06, "stroke-linejoin": "round" }, P);
+
+  G = { ripple, cap, FH, FW, fx, faceTop, B1, B2, end, iconS, iconX, iconY,
+        play: { x: fx + FW * .9, y: faceTop + FH * .1, s: cap * .62 } };
+
+  // fit both layouts inside the frame
+  const minX = -70, maxX = end + 70, minY = Math.min(faceTop, B1 - cap * 1.55) - 30, maxY = B2 + cap * .2 + 40;
+  const k = Math.min((W - 180) / (maxX - minX), (900 - 100) / (maxY - minY));
+  $("content").setAttribute("transform", `translate(${W / 2} 450) scale(${k}) translate(${-(minX + maxX) / 2} ${-(minY + maxY) / 2})`);
+}
+
+/* ---------- face rise path + exact moment the hair touches the button ---------- */
+function faceRise(t) {                       // vertical offset of the face from its final spot
+  if (t < RISE) return G.FH * 1.1;
+  const r = prog(t, RISE, SETTLE);
+  return r < .45 ? lerp(G.FH * 1.1, -G.cap * .14, 1 - Math.pow(1 - r / .45, 2))     // shoots up, a little past its spot
+                : lerp(-G.cap * .14, 0, eInOut((r - .45) / .55));    // and sinks back onto it
+}
+const size0 = fly => lerp(G.iconS, G.play.s, eOut(fly));
+function solveHit() {
+  G.hairTop = G.FH * .03;
+  const iconBottom = G.iconY + G.iconS / 2;
+  for (let t = RISE; t < SETTLE; t += 1 / 240) if (G.faceTop + G.hairTop + faceRise(t) <= iconBottom) { HIT = t; break; }
+  ICON_LAND = HIT + .7;
+}
+
+/* ---------- one frame ---------- */
+function render(t) {
+  const I = CONFIG.intro, Pd = CONFIG.period;
+  const idle = t > I, tau = idle ? ((t - I) % Pd) / Pd : 0;
+  const ramp = eInOut(prog(t, I - .5, I + .7));
+  const wave = (k = 1, ph = 0) => Math.sin(TAU * k * tau + ph) * ramp;
+
+  // ---- letters
+  LET.forEach(l => {
+    const st = .05 + l.i * .07, q = eExpo(prog(t, st, st + .9));
+    let x = l.sx, y = l.sy + (1 - q) * G.cap * 1.3;
+    let rot = 0;
+    if (l.row === 2) {                                   // the head shoves LIO: it tips, falls to the neck line, bounces
+      const d = (l.i - 5) * .045, f = prog(t, HIT + d, HIT + .62 + d);
+      const kick = Math.sin(prog(t, HIT + d, HIT + .18 + d) * Math.PI) * G.cap * .12;   // pushed sideways first
+      x = lerp(l.sx, l.x, eOut(f)) + kick;
+      y = lerp(l.sy, l.y, f < .5 ? eIn(f / .5) : bounce((f - .5) / .5)) + (1 - q) * G.cap * 1.3;
+      rot = Math.sin(Math.min(f, .5) / .5 * Math.PI) * 14;                                 // tips over while falling
+    } else {                                             // PORTF flinches a hair on impact
+      const k = prog(t, HIT, HIT + .35);
+      x -= Math.sin(k * Math.PI) * (1 - k) * G.cap * .06 * (1 - (4 - l.i) * .18);
+    }
+    y += wave(1, -l.i * .55) * 5;
+    l.g.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)} ${l.adv / 2} ${-G.cap / 2})`);
+    const clip = q < 1;                                  // touch the DOM only when it changes (was every frame)
+    if (l.clip !== clip) { l.clip = clip; clip ? l.outer.setAttribute("clip-path", `url(#c${l.i})`) : l.outer.removeAttribute("clip-path"); }
+  });
+  const ed = eExpo(prog(t, .45, 1.2));
+  $("editor").setAttribute("opacity", ed.toFixed(3));
+  $("editor").setAttribute("transform", `translate(${((1 - ed) * -24).toFixed(2)} ${(wave(1, .3) * 5).toFixed(2)})`);
+
+  // sheen once per loop
+  const sp = eInOut(prog(tau, .28, .62)) * ramp, sx = lerp(-500, G.end + 200, sp);
+  $("sheen").setAttribute("x1", sx); $("sheen").setAttribute("x2", sx + 420);
+  $("sheen").setAttribute("gradientTransform", idle && sp > 0 && sp < 1 ? "" : "translate(-99999 0)");
+
+  // ---- face: rises from below the frame, the hair bumps the play button, settles with a small overshoot
+  const r = prog(t, RISE, SETTLE), riseY = faceRise(t);
+  const imp = prog(t, HIT, HIT + .3), squashF = Math.sin(imp * Math.PI) * (1 - imp) * .05; // tiny squash at the bump
+  const cx = G.fx + G.FW * .5, cy = G.faceTop + G.FH * .62;
+  const fy = (t < RISE ? G.FH * 1.05 : riseY) + wave(1, .3) * 7, fr = wave(1, 1.2) * .9 + (1 - eOut(r)) * -4;
+  const fs = 1 + .008 * wave(2);
+  $("face").setAttribute("opacity", t < RISE ? 0 : 1);
+  $("face").setAttribute("transform", `translate(0 ${fy.toFixed(2)}) translate(${cx} ${cy}) rotate(${fr.toFixed(3)}) scale(${(fs * (1 + squashF)).toFixed(4)} ${(fs * (1 - squashF)).toFixed(4)}) translate(${-cx} ${-cy})`);
+
+  // ---- play button: the O of the word -> gets hit by the head, flies up spinning, lands in the hair
+  const pin = eBack(prog(t, .4, .95));
+  const brace = Math.sin(prog(t, HIT - .12, HIT) * Math.PI) * .08;                  // feels the head coming
+  const fly = prog(t, HIT, ICON_LAND), fe = eInOut(fly);
+  const px = lerp(G.iconX, G.play.x, fe);
+  let py = lerp(G.iconY, G.play.y, fly) - 4 * fly * (1 - fly) * G.cap * 1.35;      // ballistic arc
+  // never inside the hair: while the head is still pushing up, it carries the button on top of it
+  if (t >= RISE && fly < .5) py = Math.min(py, G.faceTop + G.hairTop + faceRise(t) - size0(fly) / 2);
+  const spin = lerp(0, 370, eOut(fly)) + wave(1, .4) * 4;
+  const land = prog(t, ICON_LAND, ICON_LAND + .35), sq = Math.sin(land * Math.PI) * (1 - land) * .16;
+  const size = size0(fly) * pin;
+  const pf = wave(1, 1.9) * 9;
+  $("play").setAttribute("transform",
+    `translate(${px.toFixed(2)} ${(py + pf).toFixed(2)}) rotate(${spin.toFixed(2)}) scale(${(size * (1 + sq + brace)).toFixed(2)} ${(size * (1 - sq - brace)).toFixed(2)})`);
+  const rp = idle ? (tau * 2) % 1 : 0;
+  G.ripple.setAttribute("transform", `scale(${(1 + eOut(rp) * .55).toFixed(3)})`);
+  G.ripple.setAttribute("opacity", idle ? ((1 - rp) * .6).toFixed(3) : 0);
+}
+
+/* ---------- playback ---------- */
+// pause while the layer is off screen, so the section you are looking at runs smoothly
+window.VIS = true; new IntersectionObserver(e => window.VIS = e[0].isIntersecting).observe(document.getElementById("root"));
+
+const RECORD = new URLSearchParams(location.search).has("record");
+if (RECORD) document.body.classList.add("record");
+window.renderAt = async t => render(t);
+window.ready = Promise.all([document.fonts.load('900 290px Unbounded'), document.fonts.load('700 40px Inter')]).then(() => document.fonts.ready)
+  .then(() => new Promise(r => { const i = new Image(); i.onload = r; i.onerror = r; i.src = CONFIG.face; }))
+  .then(() => { build(); solveHit(); render(0); });
+if (!RECORD) window.ready.then(() => { const t0 = performance.now();
+  (function loop(now) { if (window.VIS) render((now - t0) / 1000); requestAnimationFrame(loop); })(t0); });
+
+// report height to the parent page (index.html) so its iframe fits
+(() => { if (parent === window) return; const root = $("root");
+  const send = () => parent.postMessage({ type: "layer-height", h: Math.ceil(root.getBoundingClientRect().height) }, "*");
+  new ResizeObserver(send).observe(root); addEventListener("load", send); })();
+</script>
+</body>
+</html>

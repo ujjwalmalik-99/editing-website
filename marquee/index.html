@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="../shared/paper.css">
+<script>if (parent === window) document.documentElement.classList.add("paper");</script>
+<title>About Me Marquee</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: transparent; font-family: Arial, sans-serif; }
+  body { filter: drop-shadow(0 4px 6px rgba(40,20,80,.25)); }
+  #root {
+    width: 100%; overflow: hidden; background: #000;
+    height: clamp(46px, 4vw, 68px);   /* includes the torn margins */
+    display: flex; align-items: center;
+  }
+  .marquee-track { display: flex; width: max-content; white-space: nowrap;
+    animation: scroll 15s linear infinite; will-change: transform; }
+  .marquee-content { display: flex; align-items: center; flex-shrink: 0; }
+  .marquee-content span { font-size: clamp(15px, 1.4vw, 24px); font-weight: 600; color: #fff;
+    letter-spacing: 2px; margin: 0 clamp(16px, 1.6vw, 30px); text-transform: uppercase; white-space: nowrap; }
+  .marquee-content .icon { font-size: clamp(19px, 1.8vw, 30px); margin: 0 4px; color: #D8B4FE;
+    text-shadow: 0 0 6px #D8B4FE, 0 0 12px #C084FC, 0 0 18px #A855F7; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .marquee-track { animation-duration: 60s; } }
+</style>
+</head>
+<body>
+  <div id="root">
+    <div class="marquee-track" id="marqueeTrack">
+      <!-- write the item once; the script repeats it -->
+      <div class="marquee-content" id="marqueeContent">
+        <span>About Me</span><span class="icon">&#9824;</span><span class="icon">&#9830;</span>
+      </div>
+    </div>
+  </div>
+<script>
+  // torn edges: jagged top and bottom (in px from each edge, so they stay the same on any width)
+  (() => { let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, top = [], bot = [];
+    for (let x = 0; x <= 100; x += 0.8) { top.push(`${x}% ${(1 + r() * 6).toFixed(1)}px`); bot.push(`${(100 - x).toFixed(1)}% calc(100% - ${(1 + r() * 6).toFixed(1)}px)`); }
+    document.getElementById("root").style.clipPath = `polygon(${top.concat(bot).join(",")})`; })();
+  const track = document.getElementById('marqueeTrack');
+  const content = document.getElementById('marqueeContent');
+  content.innerHTML = content.innerHTML.repeat(15);        // fill the widest screen
+  const clone = content.cloneNode(true);                   // second copy -> seamless loop
+  clone.setAttribute('aria-hidden', 'true');
+  track.appendChild(clone);
+
+  // report height to the parent page (index.html) so its iframe fits
+  (() => { if (parent === window) return; const root = document.getElementById("root");
+    const send = () => parent.postMessage({ type: "layer-height", h: Math.ceil(root.getBoundingClientRect().height) }, "*");
+    new ResizeObserver(send).observe(root); addEventListener("load", send); })();
+</script>
+</body>
+</html>

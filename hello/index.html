@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/paper.css">
+<script>if (parent === window) document.documentElement.classList.add("paper");</script>
+<title>Hello – Ujjawal</title>
+<style>
+  @font-face { font-family: "Wide"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); font-display: block; }
+  @font-face { font-family: "Bebas"; src: url(assets/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-display: block; }
+  @font-face { font-family: "Oswald"; font-weight: 700; src: url(assets/fonts/oswald-latin-700-normal.woff2) format("woff2"); font-display: block; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+
+  /* ---------- responsive layout ----------
+     desktop : character | hello + about + education | skills + experience
+     tablet  : character | hello + about + education,  skills + experience full width below
+     phone   : same as tablet, scaled with the width                                    */
+  #root { position: relative; overflow: hidden; isolation: isolate; color: #1d1d1f;
+    /* paper grid comes from ../shared/paper.css; this adds light and a purple touch */
+    background:
+      radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%),
+      radial-gradient(45% 55% at 102% 8%, rgba(160,120,240,.22), rgba(160,120,240,0) 70%),
+      radial-gradient(40% 50% at -4% 96%, rgba(150,110,235,.16), rgba(150,110,235,0) 70%);
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "char head skills" "char about skills";
+    column-gap: clamp(28px, 3.6vw, 72px);
+    padding: clamp(56px, 7.5vw, 150px) clamp(24px, 4.5vw, 88px) clamp(48px, 5vw, 100px) 0; }
+  #root > * { position: relative; z-index: 1; min-width: 0; }
+
+  .wide { font-family: "Wide", sans-serif; font-weight: 900; letter-spacing: -.02em; line-height: .9; margin: 0; white-space: nowrap; }
+  .body { font-family: "Bebas", sans-serif; letter-spacing: .4px; color: #2b2b2d; margin: 0; }
+
+  .head { grid-area: head; }
+  #hello { font-size: 118px; }               /* real size is fitted to the column by fitText() */
+  #hi { margin-top: .5em; font: 700 clamp(22px, 1.8vw, 34px)/1 "Oswald", sans-serif; letter-spacing: -.3px; }
+
+  .about { grid-area: about; margin-top: clamp(18px, 1.6vw, 28px); }
+  #about { font-size: clamp(19px, 1.42vw, 27px); line-height: 1.12; }
+  #about p { margin: 0; } #about p + p { margin-top: .75em; }
+  #edu { font-size: 64px; margin-top: clamp(28px, 2.6vw, 52px); }
+  #eduText { margin-top: .5em; font-size: clamp(20px, 1.62vw, 31px); line-height: 1.15; }
+
+  .skills { grid-area: skills; display: flex; flex-direction: column; gap: clamp(36px, 3.2vw, 64px); }
+  #skills { font-size: 66px; }
+  #icons { margin-top: clamp(18px, 1.6vw, 30px); display: grid; grid-template-columns: repeat(3, minmax(0, 132px)); gap: clamp(16px, 1.8vw, 34px) clamp(18px, 2.4vw, 46px); }
+  #icons img { width: 100%; aspect-ratio: 1; display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
+  #icons img.round { border-radius: 50%; }
+  #exp { font-size: 74px; }
+  #expYear { margin-top: .5em; font-size: clamp(24px, 2vw, 38px); }
+  #expRole { margin-top: .4em; font-size: clamp(24px, 2vw, 38px); line-height: 1.05; }
+  #expDesc { margin-top: .6em; font-size: clamp(20px, 1.85vw, 36px); line-height: 1.12; }
+
+  /* character turntable: canvas drawn at 520x1040, scaled to the column; torn paper hides the feet */
+  .char { grid-area: char; align-self: end; margin-bottom: calc(-1 * clamp(48px, 5vw, 100px)); aspect-ratio: 520 / 1040; width: 100%; max-width: 520px; justify-self: end; }
+  #char { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #paper { position: absolute; left: -4%; width: 125%; top: 78.6%; height: 22%; overflow: visible; }
+
+  @media (max-width: 1100px) {
+    #root { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+            grid-template-rows: auto auto auto;
+            grid-template-areas: "char head" "char about" "skills skills";
+            padding-left: 0; }
+    .char { grid-row: 1 / 3; align-self: end; margin-bottom: 0; width: 118%; max-width: none; margin-left: -18%; }
+    #paper { left: 13%; width: 105%; }   /* keep the strip text on screen; it still covers the shoes */
+    .skills { flex-direction: row; gap: 6vw; margin-top: 56px; padding-left: clamp(24px, 4.5vw, 88px); }
+    .skills > * { flex: 1; min-width: 0; }
+  }
+  @media (max-width: 720px) {   /* phone: keep the tablet structure, shrink it with the width */
+    #root { column-gap: 4vw; padding: 9vw 4.5vw 9vw 0; }
+    #hi { font-size: 4.2vw; }
+    .about { margin-top: 3vw; }
+    #about { font-size: clamp(11px, 2.75vw, 19px); line-height: 1.1; }
+    #edu { margin-top: 5vw; }
+    #eduText { font-size: clamp(11px, 2.9vw, 20px); }
+    .skills { margin-top: 9vw; gap: 5vw; padding-left: 4.5vw; }
+    #icons { margin-top: 3vw; gap: 2.6vw 3vw; }
+    #expYear, #expRole { font-size: clamp(12px, 3.3vw, 24px); }
+    #expDesc { font-size: clamp(11px, 3vw, 20px); }
+  }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="head">
+    <h1 id="hello" class="wide">HELLO</h1>
+    <div id="hi"></div>
+  </div>
+
+  <div class="char">
+    <canvas id="char" width="520" height="1040"></canvas>
+    <svg id="paper" viewBox="0 0 760 230" preserveAspectRatio="xMinYMin slice">
+      <defs>
+        <filter id="paperShadow" x="-10%" y="-40%" width="120%" height="180%">
+          <feDropShadow dx="0" dy="-6" stdDeviation="9" flood-color="#000" flood-opacity=".22"/>
+        </filter>
+        <pattern id="paperGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+          <path d="M48 0H0V48" fill="none" stroke="rgba(70,40,130,.07)" stroke-width="1.5"/>
+        </pattern>
+      </defs>
+      <g filter="url(#paperShadow)"><path id="paperPath" fill="#f6f4ef"/></g>
+      <path id="paperGridPath" fill="url(#paperGrid)"/>
+      <text x="70" y="128" font-family="Bebas, sans-serif" font-size="34" letter-spacing="3" fill="#2b2b2d">VIDEO EDITOR · MOTION DESIGNER</text>
+      <text x="70" y="164" font-family="Bebas, sans-serif" font-size="24" letter-spacing="3" fill="#8a8a8c">EST. 2023</text>
+    </svg>
+  </div>
+
+  <div class="about">
+    <div id="about" class="body"></div>
+    <h2 id="edu" class="wide">EDUCATION</h2>
+    <div id="eduText" class="body"></div>
+  </div>
+
+  <div class="skills">
+    <div>
+      <h2 id="skills" class="wide">SKILLS</h2>
+      <div id="icons"></div>
+    </div>
+    <div>
+      <h2 id="exp" class="wide">EXPERIENCE</h2>
+      <div id="expYear" class="body"></div>
+      <div id="expRole" class="body"></div>
+      <div id="expDesc" class="body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================================================================
+   CONFIG – all text lives here
+   ====================================================================== */
+const CONFIG = {
+  name: "Hi, I'm Ujjawal.",
+  about: [
+    "Great editing is more than smooth transitions and visual effects. It's about capturing attention, keeping viewers engaged, and delivering a message that people remember.",
+    "I specialize in cinematic video editing and motion design, creating high-quality content that helps brands, creators, and businesses stand out in today's fast-moving digital world.",
+    "Every project I create is built with one goal in mind: turning ideas into visuals that perform, connect, and leave a lasting impression."
+  ],
+  education: ["Bca - INDRA GANDHI UNIVERSITY", "Management Information Systems (MIS) • 2022-2026"],
+  experienceStart: 2023,         // end year is ALWAYS the current year (computed below)
+  role: "Freelance Video Editor & Motion Designer",
+  roleDesc: "Delivering high-quality commercial videos, motion graphics, and social media content with a strong focus on storytelling and audience engagement.",
+  skills: ["premiere", "aftereffects", "photoshop", "illustrator", "audition", "davinci_resolve"],
+
+  frames: 192,                   // assets/frames/000.webp ... 191.webp (one full 360° turn)
+  timing: { holdBW: .15, flicker: .3, turn: 4.0 },   // seconds
+};
+
+/* ====================================================================== */
+const $ = id => document.getElementById(id);
+
+// text
+$("hi").textContent = CONFIG.name;
+$("about").innerHTML = CONFIG.about.map(p => `<p>${p.toUpperCase()}</p>`).join("");
+$("eduText").innerHTML = CONFIG.education.map(s => s.toUpperCase()).join("<br>");
+$("expYear").textContent = `${CONFIG.experienceStart} – ${new Date().getFullYear()}`;   // current year on every load
+$("expRole").textContent = CONFIG.role.toUpperCase();
+$("expDesc").textContent = CONFIG.roleDesc.toUpperCase();
+$("icons").innerHTML = CONFIG.skills.map(s => `<img src="assets/logos/${s}.svg" class="${s.includes("davinci") ? "round" : ""}" alt="${s}">`).join("");
+
+/* big headings: never wider than their column. Each keeps its design size until the column is too narrow. */
+const HEADINGS = [["hello", 118], ["edu", 64], ["skills", 66], ["exp", 74]];
+function fitText() {
+  HEADINGS.forEach(([id, max]) => { const h = $(id), box = h.parentElement.clientWidth;
+    h.style.fontSize = max + "px";
+    const w = h.scrollWidth; if (w > box) h.style.fontSize = Math.floor(max * box / w * 10) / 10 + "px"; });
+}
+
+/* ---------- torn paper strip over the shoes ---------- */
+(() => { let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let d = "M0 230 L0 26 ";
+  for (let x = 0; x <= 760; x += 9) d += `L${x} ${20 + r() * 14 + Math.sin(x / 60) * 5} `;
+  d += "L760 230 Z";
+  $("paperPath").setAttribute("d", d); $("paperGridPath").setAttribute("d", d); })();
+
+/* ---------- character turntable on canvas ---------- */
+const CW = 520, CHH = 1040;                 // canvas size
+const CX = 240, CH = 900, FEET_Y = 960;     // character centre, height on canvas, floor line
+const frames = Array.from({ length: CONFIG.frames }, (_, i) => { const im = new Image(); im.src = `assets/frames/${String(i).padStart(3, "0")}.webp`; return im; });
+const cv = $("char"), ctx = cv.getContext("2d");
+const c2 = document.createElement("canvas"); c2.width = CW; c2.height = CHH; const cx2 = c2.getContext("2d");
+const tmp = document.createElement("canvas"); tmp.width = CW; tmp.height = CHH; const tx = tmp.getContext("2d");
+let FOOT = 0.9857;   // median feet line of all frames (fraction of frame height); refined from frames.json
+
+// timeline: B&W hold -> flicker -> 360° turn -> flicker -> reverse turn -> flicker -> (loop)
+const T = CONFIG.timing;
+const seg = [["bw", T.holdBW], ["flick", T.flicker], ["fwd", T.turn], ["flick", T.flicker], ["rev", T.turn], ["flick", T.flicker]];
+const LOOP = seg.reduce((s, x) => s + x[1], 0);
+function state(t) {
+  t = ((t % LOOP) + LOOP) % LOOP;
+  for (const [k, d] of seg) { if (t < d) return { k, p: t / d }; t -= d; }
+  return { k: "bw", p: 0 };
+}
+
+function render(t) {
+  const st = state(t), n = CONFIG.frames;
+  let fi = 0, mode = "color";
+  if (st.k === "bw") { fi = 0; mode = "bw"; }
+  else if (st.k === "fwd") fi = Math.min(n - 1, Math.floor(st.p * n));
+  else if (st.k === "rev") fi = Math.max(0, n - 1 - Math.floor(st.p * n));
+  else mode = ["white", "bw", "white", "color", "white", "bw", "color"][Math.floor(st.p * 7)];   // flicker: hard cuts
+  const im = frames[fi]; if (!im.complete || !im.naturalWidth) return;
+  const w = CH * im.naturalWidth / im.naturalHeight, x = CX - w / 2, y = FEET_Y - CH * FOOT;   // fixed floor line -> no jitter
+
+  ctx.clearRect(0, 0, CW, CHH);
+  // silhouette (black) for the artificial shadows
+  tx.clearRect(0, 0, CW, CHH); tx.globalCompositeOperation = "source-over"; tx.drawImage(im, x, y, w, CH);
+  tx.globalCompositeOperation = "source-in"; tx.fillStyle = "#000"; tx.fillRect(0, 0, CW, CHH);
+
+  // 1) soft cast shadow on the wall behind (key light from the front-left)
+  ctx.save(); ctx.globalAlpha = .22; ctx.filter = "blur(14px)"; ctx.drawImage(tmp, 26, 10); ctx.restore();
+  // 2) shadow lying on the floor, stretching back-right from the feet
+  ctx.save(); ctx.globalAlpha = .2; ctx.filter = "blur(8px)";
+  ctx.translate(0, FEET_Y); ctx.transform(1, 0, -.32, .16, 0, 0); ctx.translate(0, -FEET_Y);
+  ctx.drawImage(tmp, 0, 0); ctx.restore();
+  // 3) contact shadow under the feet
+  const g = ctx.createRadialGradient(CX, FEET_Y - 4, 4, CX, FEET_Y - 4, w * .55);
+  g.addColorStop(0, "rgba(0,0,0,.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.save(); ctx.translate(CX, FEET_Y - 4); ctx.scale(1, .16); ctx.translate(-CX, -(FEET_Y - 4));
+  ctx.fillStyle = g; ctx.fillRect(0, FEET_Y - 4 - w * .6, CW, w * 1.2); ctx.restore();
+
+  // character on its own layer so the flash never touches the shadows
+  cx2.clearRect(0, 0, CW, CHH); cx2.save();
+  if (mode === "bw") cx2.filter = "grayscale(1) contrast(1.15)";
+  cx2.drawImage(im, x, y, w, CH); cx2.restore();
+  if (mode === "white") {
+    cx2.save(); cx2.globalCompositeOperation = "source-atop"; cx2.fillStyle = "rgba(255,255,255,.93)"; cx2.fillRect(0, 0, CW, CHH); cx2.restore();
+    ctx.save(); ctx.globalAlpha = .8; ctx.filter = "blur(12px) brightness(0) invert(1)"; ctx.drawImage(im, x, y, w, CH); ctx.restore();
+  }
+  ctx.drawImage(c2, 0, 0);
+}
+
+/* ---------- playback ---------- */
+// pause while the layer is off screen, so the section you are looking at runs smoothly
+window.VIS = true; new IntersectionObserver(e => window.VIS = e[0].isIntersecting).observe(document.getElementById("root"));
+
+const RECORD = new URLSearchParams(location.search).has("record");
+window.LOOP = LOOP;
+window.renderAt = async t => render(t);
+fitText();
+new ResizeObserver(fitText).observe($("root"));
+window.ready = Promise.all([
+  document.fonts.load("900 40px Wide"), document.fonts.load("40px Bebas"), document.fonts.load("700 40px Oswald"),
+  ...frames.map(f => f.decode().catch(() => {})),
+  // frames.json is optional (fetch fails when the page is opened from disk); FOOT already has its value
+  fetch("assets/frames/frames.json").then(r => r.json()).then(j => { const b = j.boxes.map(q => q[3]).sort((a, c) => a - c); FOOT = b[b.length >> 1]; }).catch(() => {}),
+]).then(() => { fitText(); render(0); });
+if (!RECORD) window.ready.then(() => { const t0 = performance.now();
+  (function loop(now) { if (window.VIS) render((now - t0) / 1000); requestAnimationFrame(loop); })(t0); });
+
+// report height to the parent page (index.html) so its iframe fits
+(() => { if (parent === window) return; const root = $("root");
+  const send = () => parent.postMessage({ type: "layer-height", h: Math.ceil(root.getBoundingClientRect().height) }, "*");
+  new ResizeObserver(send).observe(root); addEventListener("load", send); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+/* One background for the whole site: hello's paper grid with a light purple tint.
+   Embedded layers stay transparent, so index.html paints one continuous sheet behind all of them.
+   A layer opened on its own adds class "paper" to <html> and paints the same thing itself. */
+html.paper, body.site {
+  background-color: #eeebf1;
+  background-image:
+    url(grain.png),
+    linear-gradient(rgba(70, 40, 130, .085) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgba(70, 40, 130, .085) 1.5px, transparent 1.5px);
+  background-size: 128px 128px, 48px 48px, 48px 48px;
+}

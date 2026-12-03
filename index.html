@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ujjawal | Video Editor &amp; Motion Designer</title>
+<link rel="stylesheet" href="shared/paper.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; overflow-x: hidden; }
+  /* Every layer lives in its own folder and is shown here through an iframe.
+     The layers are transparent: this page paints ONE paper background behind all of them (shared/paper.css),
+     so the site reads as one continuous sheet. Each layer posts its real content height ("layer-height"),
+     so every iframe fits exactly on any screen width. */
+  iframe { display: block; position: relative; width: 100%; border: 0; overflow: hidden; background: transparent; }
+  .banner  { height: 37.5vw; }   /* first-paint guesses, replaced as soon as the layer reports */
+  .marquee { height: 47px; }
+  .tall    { height: 70vw; }
+  /* the influencer cut-out stands in front of the bottom of the services sheet.
+     The overlap is a share of the width (margin % = % of width), so it scales on every screen.
+     It only covers the empty strip under the cards; the head pokes over the torn edge. */
+  #showreel { height: 75vw; margin-top: -38%; z-index: 2; pointer-events: none; }
+  /* shredded-paper separator: a torn edge with a soft shadow under it, laid over the seam between two layers.
+     Height 0 in the flow, so it never pushes or hides content. */
+  .tear { position: relative; height: 0; z-index: 3; pointer-events: none; }
+  .tear svg { position: absolute; left: 0; top: calc(-1 * clamp(10px, 1.1vw, 18px)); width: 100%; height: clamp(26px, 2.8vw, 46px); overflow: visible; }
+</style>
+</head>
+<body class="site">
+
+<iframe class="banner"  src="portfolio-title/index.html" title="Portfolio title"></iframe>
+<iframe class="marquee" src="marquee/index.html"         title="About me marquee"></iframe>
+<iframe class="tall"    src="about-me/index.html"        title="About me"></iframe>
+<div class="tear"></div>
+<iframe class="tall"    src="hello/index.html"           title="Hello" loading="lazy"></iframe>
+<iframe class="tall"    src="services/index.html"        title="Services" loading="lazy"></iframe>
+<iframe id="showreel"   src="influencer-animation-web/index.html?embed" title="Showreel" loading="lazy"></iframe>
+
+<script>
+/* torn separators (drawn once; preserveAspectRatio="none" stretches them to any width) */
+document.querySelectorAll(".tear").forEach((t, n) => {
+  let s = 9 + n; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let line = "";
+  for (let x = 0; x <= 1000; x += 4) line += `${x ? "L" : "M"}${x} ${(12 + Math.sin(x / 70) * 3 + Math.sin(x / 23) * 1.2 + (r() - .5) * 2.4).toFixed(1)} `;
+  t.innerHTML = `<svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="tg${n}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1650" stop-opacity=".42"/><stop offset=".45" stop-color="#2a1650" stop-opacity=".14"/><stop offset="1" stop-color="#2a1650" stop-opacity="0"/></linearGradient>
+      <filter id="tb${n}" x="0" y="-50%" width="100%" height="200%"><feGaussianBlur stdDeviation="0 1.6"/></filter></defs>
+    <path d="${line} L1000 40 L0 40 Z" fill="url(#tg${n})" filter="url(#tb${n})"/>
+    <path d="${line}" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    <path d="${line}" fill="none" stroke="#3b2470" stroke-opacity=".45" stroke-width="1.2" vector-effect="non-scaling-stroke" transform="translate(0 1.4)"/>
+  </svg>`;
+});
+addEventListener("message", e => {
+  const d = e.data;
+  if (!d || d.type !== "layer-height") return;
+  for (const f of document.querySelectorAll("iframe"))
+    if (f.contentWindow === e.source) { f.style.height = d.h + "px"; break; }
+});
+</script>
+</body>
+</html>
