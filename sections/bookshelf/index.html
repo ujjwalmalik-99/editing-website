@@ -114,7 +114,7 @@
   <div id="bk">
     <div class="sheet" id="pA"><div class="face"></div><div class="back leftpage"></div></div>
     <div class="sheet" id="pB" style="visibility:hidden"><div class="face"></div><div class="back leftpage"></div></div>
-    <div id="lid"><div id="lidFront"><img alt=""></div>
+    <div id="lid"><div id="lidFront" class="cover"><img alt=""><div class="tex"></div><div class="hinge"></div><div class="sheen"></div></div>
       <div id="lidBack" class="leftpage"></div></div>
   </div>
   <button id="close" aria-label="Close">✕</button>
@@ -170,7 +170,7 @@ const els = BOOKS.map((b, i) => {
   return { bk, sh, spine: bk.children[0], cover: bk.children[1], back: bk.children[2], top: bk.children[3] };
 });
 function layoutFaces() {
-  sizes();
+  sizes(); dirty = true;
   els.forEach(e => {
     Object.assign(e.spine.style, { width: T + "px", height: H + "px", transform: `translate(${-T / 2}px,${-H}px) translateZ(${CW / 2}px)` });
     Object.assign(e.cover.style, { width: CW + "px", height: H + "px", transform: `translate(${-CW / 2}px,${-H}px) rotateY(90deg) translateZ(${T / 2}px)` });
@@ -212,12 +212,14 @@ function render() {
   cap.style.opacity = sm(Math.max(0, 1 - Math.abs(pos - k) * 2.2));
   const bw = 100 / N; Object.assign($("bar").firstElementChild.style, { width: bw + "%", left: (pos / Math.max(1, N - 1)) * (100 - bw) + "%" });
 }
+let dirty = true, drawnPos = null;
 function tick() {   // one frame (the loop is run by shared/layer.js: only on screen)
   if (!dragging) {                               // spring toward the snapped target
     const f = (target - pos) * .14; vel = vel * .72 + f; pos += vel;
     if (Math.abs(target - pos) < .0005 && Math.abs(vel) < .0005) { pos = target; vel = 0; }
   }
-  render();
+  if (pos === drawnPos && !dirty) return;        // nothing moved: no style writes, no re-render
+  drawnPos = pos; dirty = false; render();
 }
 
 /* touch / pen / mouse drag with momentum, wheel and keys */
@@ -400,16 +402,27 @@ function closeBook() {
   if (openIdx < 0 || anim || (drag && drag.t)) return; const i = openIdx; stopVideo();   // video stops when the book closes
   $("reader").classList.remove("open"); $("bk").classList.remove("open-book");
   const { w, h } = pageSize();
+  // step 1: the cover closes while the book slides to the centre (both finish before step 2 starts)
+  $("bk").style.transition = "transform .9s cubic-bezier(.4,0,.2,1)";
   $("lid").style.transform = "rotateY(0deg)"; setBk((innerWidth - w) / 2, (innerHeight - h) / 2, w, h, 1);
+  pos = target = i; vel = 0; dirty = true; render();       // the shelf stands exactly on this book while it comes back
   setTimeout(() => {
-    // The real (3D) book is back in its slot from here on; the flat flying copy heads to it and dissolves
-    // into it over the second half of the trip, so there is no swap and no double image at the end.
-    els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect();
-    $("bk").style.transition = "transform .8s cubic-bezier(.33,0,.12,1), opacity .45s ease .3s";
-    setBk(r.left, r.top, w, h, r.height / h); $("bk").style.opacity = 0;
+    // measure the real cover (briefly visible for the measurement only), fly the copy exactly onto it,
+    // then swap the two in the same frame: identical size and place, so nothing jumps
+    els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect(); els[i].bk.style.visibility = "hidden";
+    $("bk").style.transition = "transform .78s cubic-bezier(.45,0,.15,1)";
+    setBk(r.left, r.top, w, h, r.height / h);
     $("reader").classList.remove("on");
-    setTimeout(() => { $("bk").style.transition = "none"; openIdx = -1; modal(false); }, 800);
-  }, 1000);
+    let done = false; const flightStart = performance.now();
+    const land = () => { if (done) return; done = true;
+      requestAnimationFrame(() => { els[i].bk.style.visibility = ""; $("bk").style.transition = "none"; $("bk").style.opacity = 0;
+        openIdx = -1; modal(false); }); };
+    // only the end of the flight counts (not the end of step 1)
+    $("bk").addEventListener("transitionend", function te(e) {
+      if (e.target === $("bk") && e.propertyName === "transform" && performance.now() - flightStart > 500) { $("bk").removeEventListener("transitionend", te); land(); }
+    });
+    setTimeout(land, 950);                                    // safety net if transitionend never fires
+  }, 1100);                                                   // after the cover (1.05s) has fully closed
 }
 $("close").addEventListener("click", closeBook);
 $("veil").addEventListener("click", closeBook);

@@ -42,6 +42,9 @@
   #intro .name { font: 600 12px/1 Arial, sans-serif; letter-spacing: 5px; color: #6b4fa8; }
   @keyframes beat { 50% { transform: scale(1.08); } }
   /* scroll lock (intro, open book): html is the element that scrolls here, so it is locked too */
+  /* the scrollbar keeps its space even while the page is locked, so locking never changes the page width
+     (it used to: every section re-laid out by 15px, the frames jumped and the closing book missed its slot) */
+  html { scrollbar-gutter: stable; }
   html.locked, html.locked body { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
   /* site rules: purple selection, no image dragging, no zoom (also in shared/layer.js for every section) */
   ::selection { background: #d9c7fb; color: #1d1a22; }
@@ -136,6 +139,7 @@ addEventListener("popstate", () => {
 });
 function modal(win, on) {
   const f = frames.find(x => x.contentWindow === win); if (!f) return;
+  frames.forEach(x => { if (x !== f && x.contentWindow) x.contentWindow.postMessage({ type: "layer-hold", on }, "*"); });
   if (on && !bookHist) { history.pushState({ book: 1 }, ""); bookHist = true; }
   if (!on && bookHist) { bookHist = false; skipPop = true; history.back(); }      // closed with ✕ / Esc: drop the extra history step
   if (on) {

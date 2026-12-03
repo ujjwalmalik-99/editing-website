@@ -27,10 +27,14 @@ window.Layer = (() => {
   ["gesturestart", "gesturechange", "gestureend"].forEach(t => addEventListener(t, e => e.preventDefault()));   // iOS pinch
 
   /* ---------- playback ---------- */
-  let go = !embedded, vis = true;
+  let go = !embedded, vis = true, hold = false;          // hold: another section covers the screen (an open book)
   const listeners = [];
-  const changed = () => listeners.forEach(f => f(go && vis));
-  if (embedded) addEventListener("message", e => { if (e.data && e.data.type === "layer-play" && !go) { go = true; changed(); } });
+  const changed = () => listeners.forEach(f => f(go && vis && !hold));
+  if (embedded) addEventListener("message", e => {
+    const d = e.data; if (!d) return;
+    if (d.type === "layer-play" && !go) { go = true; changed(); }
+    if (d.type === "layer-hold") { hold = !!d.on; changed(); }
+  });
 
   function watch(root) {
     new IntersectionObserver(es => { vis = es[0].isIntersecting; changed(); }, { rootMargin: "200px 0px" }).observe(root);
@@ -47,9 +51,10 @@ window.Layer = (() => {
       const restart = opts.restart !== false;
       watch(root); shown();
       let t = 0, last = null, away = false;
-      listeners.push(run => { if (!run) away = true; else if (away && restart) { t = 0; away = false; } });
+      // only scrolling away counts (not a pause behind an open book): replay from the start when it comes back
+      listeners.push(run => { if (!vis) away = true; else if (run && away) { away = false; if (restart) t = 0; } });
       (function loop(now) {
-        if (go && vis) { if (last !== null) t += Math.min(now - last, 100) / 1000; frame(t); last = now; }
+        if (go && vis && !hold) { if (last !== null) t += Math.min(now - last, 100) / 1000; frame(t); last = now; }
         else last = null;
         requestAnimationFrame(loop);
       })(performance.now());
