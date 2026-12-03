@@ -24,6 +24,8 @@
      Height 0 in the flow, so it never pushes or hides content. */
   /* bookshelf: its top 14% is a transparent-to-black fade laid over the bottom of the influencer */
   #work { height: 90vw; margin-top: -14%; z-index: 3; }
+  /* a section that asks for the whole screen (an open book): pinned over everything */
+  iframe.modal { position: fixed !important; inset: 0; width: 100%; height: 100% !important; margin: 0 !important; z-index: 100; }
   .tear { position: relative; height: 0; z-index: 3; pointer-events: none; }
   .tear svg { position: absolute; left: 0; top: calc(-1 * clamp(10px, 1.1vw, 18px)); width: 100%; height: clamp(26px, 2.8vw, 46px); overflow: visible; }
   /* ---------- entry loader: short, minimal; sections start only after it leaves ---------- */
@@ -45,14 +47,15 @@
 <body class="site loading">
 <div id="intro" class="site" aria-hidden="true"><div class="mark"><div class="play"></div><div class="bar"><i></i></div><div class="name">UJJAWAL</div></div></div>
 
-<iframe class="banner"  src="portfolio-title/index.html" title="Portfolio title"></iframe>
-<iframe class="marquee" src="marquee/index.html"         title="About me marquee"></iframe>
-<iframe class="tall"    src="about-me/index.html"        title="About me"></iframe>
+<iframe class="banner"  src="sections/portfolio-title/index.html" title="Portfolio title"></iframe>
+<iframe class="marquee" src="sections/marquee/index.html"         title="About me marquee"></iframe>
+<iframe class="tall"    src="sections/about-me/index.html"        title="About me"></iframe>
 <div class="tear"></div>
-<iframe class="tall"    data-src="hello/index.html"           title="Hello"></iframe>
-<iframe class="tall"    data-src="services/index.html"        title="Services"></iframe>
-<iframe id="showreel"   data-src="influencer-animation-web/index.html?embed" title="Showreel"></iframe>
-<iframe id="work"       data-src="bookshelf/index.html"        title="My work"></iframe>
+<iframe class="tall"    data-src="sections/hello/index.html"           title="Hello"></iframe>
+<iframe class="tall"    data-src="sections/services/index.html"        title="Services"></iframe>
+<iframe id="showreel"   data-src="sections/influencer/index.html?embed" title="Showreel"></iframe>
+<iframe id="work"       data-src="sections/bookshelf/index.html"        title="My work"></iframe>
+<iframe class="tall"    data-src="sections/pitch/index.html"     title="Editing subscription"></iframe>
 
 <script>
 /* ---------- entry loader ----------
@@ -78,6 +81,23 @@ function check() {
 setTimeout(begin, 2500);   // never keep anyone waiting
 check();
 
+/* full-screen request from a section: a placeholder keeps the page from jumping,
+   the section is pinned over the screen, and it is told where it was so its content stays put */
+let holder = null;
+function modal(win, on) {
+  const f = frames.find(x => x.contentWindow === win); if (!f) return;
+  if (on) {
+    if (f.classList.contains("modal")) { win.postMessage({ type: "layer-modal-ready", off: f._off }, "*"); return; }
+    const r = f.getBoundingClientRect(); f._off = r.top;
+    holder = document.createElement("div");
+    holder.style.cssText = `height:${f.offsetHeight}px;margin-top:${getComputedStyle(f).marginTop}`;
+    f.before(holder); f.classList.add("modal"); document.body.style.overflow = "hidden";
+    win.postMessage({ type: "layer-modal-ready", off: r.top }, "*");
+  } else {
+    f.classList.remove("modal"); if (holder) holder.remove(); holder = null; document.body.style.overflow = "";
+  }
+}
+
 /* torn separators (drawn once; preserveAspectRatio="none" stretches them to any width) */
 document.querySelectorAll(".tear").forEach((t, n) => {
   let s = 9 + n; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -95,6 +115,7 @@ document.querySelectorAll(".tear").forEach((t, n) => {
 addEventListener("message", e => {
   const d = e.data;
   if (!d) return;
+  if (d.type === "layer-modal") { modal(e.source, d.on); return; }
   if (d.type === "layer-ready") { ready.add(e.source); if (started) play(e.source); else check(); return; }
   if (d.type !== "layer-height") return;
   for (const f of document.querySelectorAll("iframe"))

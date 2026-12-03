@@ -63,7 +63,8 @@
   /* ---------- open book ---------- */
   #reader { position: fixed; inset: 0; pointer-events: none; perspective: 2600px; }
   #reader.on { pointer-events: auto; }
-  #veil { position: absolute; inset: 0; background: rgba(5,5,6,.9); opacity: 0; transition: opacity .5s; backdrop-filter: blur(6px); }
+  #veil { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .45s; }   /* pure black: nothing from above shows */
+  html.modal, html.modal body { overflow: hidden; }
   #reader.on #veil { opacity: 1; }
   #bk { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; opacity: 0; }
   .page { position: absolute; inset: 0; background: url(assets/paper.png) #efe8d8; background-size: 256px; background-blend-mode: multiply; border-radius: 2px 8px 8px 2px;
@@ -80,11 +81,27 @@
   #lidBack h3 { margin: 8px 0 10px; font: 400 clamp(24px, 2.6vw, 44px)/1.05 "Serif", serif; }
   #lidBack p { font-size: clamp(12px, .95vw, 15px); line-height: 1.6; opacity: .85; margin: 0 0 14px; }
   #lidBack .meta { font-size: 11px; letter-spacing: 1px; opacity: .65; line-height: 1.8; }
+  /* previous / next: turn to the next edit in the same category */
+  #lidBack .nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 14px; }
+  #lidBack .nav button { font: 600 clamp(10px, .8vw, 13px)/1 Inter, sans-serif; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+    padding: .9em 1.2em; border-radius: 999px; border: 1px solid #7a52d6; background: transparent; color: #5b3aa8; transition: background .2s, color .2s; }
+  #lidBack .nav button.next { background: #7a52d6; color: #fff; margin-left: auto; }
+  #lidBack .nav button:hover { background: #5b3aa8; color: #fff; }
+  #lidBack .nav button[hidden] { display: none; }
+  #lidBack .nav span { font-size: 10px; letter-spacing: 2px; color: #8a7aa6; }
+  #lidBack { justify-content: flex-start !important; overflow-y: auto; }
+  #lidBack > small { margin-top: auto; }
+  /* the page that turns when you press next / previous */
+  #leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; visibility: hidden; pointer-events: none; }
+  #leaf > div { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 2px 8px 8px 2px;
+    background: url(assets/paper.png) #efe8d8; background-size: 256px; background-blend-mode: multiply;
+    box-shadow: inset 18px 0 30px -18px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.35); }
+  #leaf > div + div { transform: rotateY(180deg); border-radius: 8px 2px 2px 8px; }
   #close { position: absolute; top: 18px; right: 18px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
     background: rgba(20,20,24,.8); color: #fff; font-size: 20px; cursor: pointer; opacity: 0; transition: opacity .3s; }
   #reader.open #close { opacity: 1; }
 </style>
-<script src="../shared/layer.js"></script>
+<script src="../../shared/layer.js"></script>
 </head>
 <script>if (parent !== window) document.documentElement.classList.add("embed");</script>
 <div id="root"><div id="fade"></div>
@@ -100,7 +117,9 @@
   <div id="bk">
     <div class="page" id="right"></div>
     <div id="lid"><div id="lidFront"><img alt=""></div>
-      <div id="lidBack"><small></small><h3></h3><p></p><div class="meta"></div></div></div>
+      <div id="lidBack"><small></small><h3></h3><p></p><div class="meta"></div>
+        <div class="nav"><button class="prev" type="button">&lsaquo; Previous</button><span></span><button class="next" type="button">Next &rsaquo;</button></div></div></div>
+    <div id="leaf"><div></div><div></div></div>
   </div>
   <button id="close" aria-label="Close">✕</button>
 </div>
@@ -113,8 +132,15 @@
    video : a file (assets/videos/x.mp4) or a link: YouTube / Shorts, Instagram reel, Vimeo,
            Google Drive (file shared "anyone with the link"), or a direct .mp4 link.
    ====================================================================== */
+/* A book = one category. Its "videos" list holds every edit in that category: the open book shows
+   the first one, and Next / Previous on the left page turn to the others (left page = that edit's text).
+   Books without a "videos" list show their own single video (the fields below). */
 const BOOKS = [
-  { title: "Brand Film",   color: "#4b2a8c", thumb: "assets/thumbs/t1.jpg", video: "assets/videos/v1.mp4", tag: "Commercial",      year: 2024, client: "Client name", details: "Write what you did on this project: concept, edit, colour, motion." },
+  { title: "Brand Film",   color: "#4b2a8c", thumb: "assets/thumbs/t1.jpg", tag: "Commercial",
+    videos: [
+      { video: "assets/videos/v1.mp4", title: "Brand Film", client: "Client name", year: 2024, details: "Write what you did on this project: concept, edit, colour, motion." },
+      { video: "assets/videos/v3.mp4", title: "Brand Film II", client: "Client name", year: 2025, details: "Second edit in this category: replace with your own video link and text." },
+    ] },
   { title: "Reels Pack",   color: "#8f2d1c", thumb: "assets/thumbs/t2.jpg", video: "assets/videos/v2.mp4", tag: "Short-form",      year: 2025, client: "Client name", details: "Hook-first vertical edits with captions and sound design, built for retention." },
   { title: "Motion Promo", color: "#0f5a4a", thumb: "assets/thumbs/t3.jpg", video: "assets/videos/v3.mp4", tag: "Motion graphics", year: 2025, client: "Client name", details: "Kinetic type and 2D motion explaining the product in under 30 seconds." },
   { title: "YouTube Edit", color: "#1c3170", thumb: "assets/thumbs/t4.jpg", video: "assets/videos/v4.mp4", tag: "Long-form",       year: 2024, client: "Client name", details: "Pacing, b-roll, zooms and graphics for a long-form channel episode." },
@@ -226,15 +252,55 @@ let openIdx = -1;
 function pageSize() { let h = Math.min(innerHeight * .84, 820), w = h * 9 / 16;
   if (2 * w > innerWidth * .96) { w = innerWidth * .48; h = w * 16 / 9; } return { w, h }; }
 function setBk(x, y, w, h, s = 1) { Object.assign($("bk").style, { width: w + "px", height: h + "px", transform: `translate(${x}px,${y}px) scale(${s})` }); }
+const items = b => b.videos && b.videos.length ? b.videos : [b];
+let page = 0, turning = false;
+function fillLeft(b, k) {                       // left page = the text of edit k
+  const list = items(b), it = list[k], L = $("lidBack");
+  L.querySelector("small").textContent = `${b.tag} · ${it.year || b.year || ""}`;
+  L.querySelector("h3").textContent = it.title || b.title;
+  L.querySelector("p").textContent = it.details || "";
+  L.querySelector(".meta").innerHTML = `Client — ${it.client || ""}<br>Year — ${it.year || ""}`;
+  L.querySelector(".prev").hidden = k === 0;
+  L.querySelector(".next").hidden = k === list.length - 1;
+  L.querySelector(".nav span").textContent = list.length > 1 ? `${k + 1} / ${list.length}` : "";
+}
+function turn(dir) {                            // next (+1) / previous (-1): the page turns, then the new edit plays
+  if (openIdx < 0 || turning) return;
+  const b = BOOKS[openIdx], k = page + dir; if (k < 0 || k >= items(b).length) return;
+  turning = true; stopVideo(true);
+  const leaf = $("leaf"), a = dir > 0 ? 0 : -180, z = dir > 0 ? -180 : 0;
+  leaf.style.transition = "none"; leaf.style.transform = `rotateY(${a}deg) translateZ(1px)`; leaf.style.visibility = "visible";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    leaf.style.transition = "transform .9s cubic-bezier(.45,.05,.3,1)"; leaf.style.transform = `rotateY(${z}deg) translateZ(1px)`;
+  }));
+  setTimeout(() => { page = k; fillLeft(b, k); const v = mountVideo(items(b)[k].video); if (v.play) v.play().catch(() => {}); }, 450);
+  setTimeout(() => { leaf.style.visibility = "hidden"; turning = false; }, 920);
+}
+$("lidBack").querySelector(".next").addEventListener("click", () => turn(1));
+$("lidBack").querySelector(".prev").addEventListener("click", () => turn(-1));
+
+/* Inside index.html the open book takes the whole screen: the page pins this section full-screen
+   ("layer-modal"); the shelf is shifted so it stays exactly where it was on screen. */
+function modal(on) {
+  return new Promise(res => {
+    if (!window.Layer || !Layer.embedded) return res();
+    if (!on) { document.documentElement.classList.remove("modal"); $("root").style.transform = ""; parent.postMessage({ type: "layer-modal", on: false }, "*"); return res(); }
+    const h = e => { if (!e.data || e.data.type !== "layer-modal-ready") return; removeEventListener("message", h);
+      document.documentElement.classList.add("modal"); $("root").style.transform = `translateY(${e.data.off}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(res)); };
+    addEventListener("message", h); parent.postMessage({ type: "layer-modal", on: true }, "*");
+  });
+}
 function openBook(i) {
-  if (openIdx >= 0) return; openIdx = i; const b = BOOKS[i];
+  if (openIdx >= 0) return; openIdx = i;
+  modal(true).then(() => flyOut(i));
+}
+function flyOut(i) {
+  const b = BOOKS[i];
   const r = els[i].cover.getBoundingClientRect();
   $("lidFront").querySelector("img").src = b.thumb;
-  $("lidBack").querySelector("small").textContent = `${b.tag} · ${b.year}`;
-  $("lidBack").querySelector("h3").textContent = b.title;
-  $("lidBack").querySelector("p").textContent = b.details;
-  $("lidBack").querySelector(".meta").innerHTML = `Client — ${b.client}<br>Year — ${b.year}`;
-  const v = mountVideo(b.video);
+  page = 0; fillLeft(b, 0);
+  const v = mountVideo(items(b)[0].video);
   const { w, h } = pageSize();
   $("bk").style.transition = "none"; $("lid").style.transition = "none"; $("lid").style.transform = "rotateY(0deg)";
   setBk(r.left, r.top, w, h, r.height / h); $("bk").style.opacity = 1; els[i].bk.style.visibility = "hidden";
@@ -260,7 +326,7 @@ function closeBook() {
     els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect(); els[i].bk.style.visibility = "hidden";
     $("bk").style.transition = "transform .75s cubic-bezier(.6,.05,.25,1)"; setBk(r.left, r.top, w, h, r.height / h);
     $("reader").classList.remove("on");
-    setTimeout(() => { els[i].bk.style.visibility = ""; $("bk").style.opacity = 0; openIdx = -1; }, 760);
+    setTimeout(() => { els[i].bk.style.visibility = ""; $("bk").style.opacity = 0; openIdx = -1; modal(false); }, 760);
   }, 1000);
 }
 $("close").addEventListener("click", closeBook);
@@ -282,9 +348,10 @@ function mountVideo(u) {
   box.innerHTML = '<video playsinline controls preload="metadata"></video>';
   const v = box.firstChild; v.src = u; return v;
 }
-function stopVideo() { const v = $("right").querySelector("video"); if (v) v.pause(); setTimeout(() => { if (openIdx < 0) $("right").innerHTML = ""; }, 1800); }
+function stopVideo(now) { const v = $("right").querySelector("video"); if (v) v.pause();
+  if (now) $("right").innerHTML = ""; else setTimeout(() => { if (openIdx < 0) $("right").innerHTML = ""; }, 1800); }
 // covers: empty thumb + YouTube link -> the video's own thumbnail
-BOOKS.forEach((b, i) => { if (!b.thumb) { b.thumb = linkInfo(b.video).thumb || ""; els[i].cover.querySelector("img").src = b.thumb; } });
+BOOKS.forEach((b, i) => { if (!b.thumb) { b.thumb = linkInfo(items(b)[0].video).thumb || ""; els[i].cover.querySelector("img").src = b.thumb; } });
 
 new ResizeObserver(() => layoutFaces()).observe($("root"));
 document.fonts.ready.then(() => { layoutFaces(); target = pos;

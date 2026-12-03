@@ -4,7 +4,7 @@
     {
       "label": "Auto-push to GitHub",
       "type": "shell",
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}\auto-push.ps1\"",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/tools/auto-push.ps1\"",
       "runOptions": { "runOn": "folderOpen" },
       "isBackground": true,
       "presentation": { "reveal": "silent", "panel": "dedicated" },

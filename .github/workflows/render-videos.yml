@@ -7,8 +7,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { dir: portfolio-title, args: "60",   name: portfolio-video }
-          - { dir: hello,           args: "60 1", name: hello-video }
+          - { dir: sections/portfolio-title, args: "60",   name: portfolio-video }
+          - { dir: sections/hello,           args: "60 1", name: hello-video }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
