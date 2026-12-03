@@ -1,0 +1,21 @@
+# GitHub only runs workflows from the repository root, so both layer recorders live here.
+name: Render MP4s
+on: [workflow_dispatch]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { dir: portfolio-title, args: "60",   name: portfolio-video }
+          - { dir: hello,           args: "60 1", name: hello-video }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python record.py ${{ matrix.args }}
+        working-directory: ${{ matrix.dir }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: "${{ matrix.dir }}/output.mp4" }

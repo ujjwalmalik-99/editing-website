@@ -1,5 +1,4 @@
-.claude/
+﻿.claude/
 __pycache__/
 *.mp4
 services/services.png
-.github/
