@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Work – Bookshelf</title>
 <style>
   @font-face { font-family: "Serif"; font-weight: 400; src: url(assets/fonts/playfair-display-latin-400-normal.woff2) format("woff2"); }
@@ -189,8 +189,11 @@ function layoutFaces() {
 }
 
 /* position along the shelf is a float: 0 .. N-1. Dragging moves it, release snaps. */
-let pos = (N - 1) / 2 | 0, vel = 0, target = pos, dragging = false;
+// remembers the last book you looked at (saved on this device)
+const saved = +localStorage.getItem("shelf.book");
+let pos = Number.isInteger(saved) && saved >= 0 && saved < N ? saved : (N - 1) / 2 | 0, vel = 0, target = pos, dragging = false;
 const sm = x => x * x * (3 - 2 * x);
+let lastBook = null;
 function render() {
   const half = (CW - T) / 2 + GAP;
   els.forEach((e, i) => {
@@ -205,6 +208,10 @@ function render() {
     e.sh.style.opacity = .55 + w * .45;
   });
   const k = Math.round(pos), b = BOOKS[Math.max(0, Math.min(N - 1, k))];
+  if (k !== lastBook) {                                       // a new book comes into focus
+    if (lastBook !== null && k >= 0 && k < N) { if (navigator.vibrate) navigator.vibrate(8);    // light tick (Android; iPhone browsers have no vibration API)
+      try { localStorage.setItem("shelf.book", k); } catch (e) {} }
+    lastBook = k; }
   const cap = $("caption"); if (cap.dataset.k != k) { cap.dataset.k = k; cap.querySelector("h2").textContent = b.title; cap.querySelector("p").textContent = `${b.tag} · ${b.year}`; }
   cap.style.opacity = sm(Math.max(0, 1 - Math.abs(pos - k) * 2.2));
   const bw = 100 / N; Object.assign($("bar").firstElementChild.style, { width: bw + "%", left: (pos / Math.max(1, N - 1)) * (100 - bw) + "%" });
@@ -355,7 +362,7 @@ BOOKS.forEach((b, i) => { if (!b.thumb) { b.thumb = linkInfo(items(b)[0].video).
 
 new ResizeObserver(() => layoutFaces()).observe($("root"));
 document.fonts.ready.then(() => { layoutFaces(); target = pos;
-  if (window.Layer) Layer.start($("root"), tick); else (function loop() { tick(); requestAnimationFrame(loop); })(); });
+  if (window.Layer) Layer.start($("root"), tick, { restart: false }); else (function loop() { tick(); requestAnimationFrame(loop); })(); });
 </script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Editing subscription – $60 / month</title>
 <style>
   @font-face { font-family: "Wide"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); font-display: block; }
@@ -281,7 +281,7 @@ cta.addEventListener("pointermove", e => { const r = cta.getBoundingClientRect()
   cta.style.setProperty("--my", (e.clientY - r.top - r.height / 2) * .25 + "px"); });
 cta.addEventListener("pointerleave", () => { cta.style.setProperty("--mx", "0px"); cta.style.setProperty("--my", "0px"); });
 
-document.fonts.ready.then(() => { measure(); Layer.start($("root"), frame); });
+document.fonts.ready.then(() => { measure(); Layer.start($("root"), frame, { restart: false }); });
 </script>
 </body>
 </html>

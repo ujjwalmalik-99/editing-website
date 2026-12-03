@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ujjawal | Video Editor &amp; Motion Designer</title>
 <link rel="stylesheet" href="shared/paper.css">
 <style>
@@ -42,6 +42,10 @@
   #intro .name { font: 600 12px/1 Arial, sans-serif; letter-spacing: 5px; color: #6b4fa8; }
   @keyframes beat { 50% { transform: scale(1.08); } }
   body.loading { overflow: hidden; }
+  /* site rules: purple selection, no image dragging, no zoom (also in shared/layer.js for every section) */
+  ::selection { background: #d9c7fb; color: #1d1a22; }
+  img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; }
 </style>
 </head>
 <body class="site loading">
@@ -58,6 +62,25 @@
 <iframe class="tall"    data-src="sections/pitch/index.html"     title="Editing subscription"></iframe>
 
 <script>
+/* ---------- always start at the top on load / reload ---------- */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+scrollTo(0, 0);
+addEventListener("pageshow", () => scrollTo(0, 0));
+
+/* ---------- no zoom (pinch, ctrl + wheel, ctrl +/-), no image dragging ---------- */
+addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) e.preventDefault(); });
+["gesturestart", "gesturechange", "gestureend"].forEach(t => addEventListener(t, e => e.preventDefault()));
+addEventListener("dragstart", e => { if (e.target.tagName === "IMG") e.preventDefault(); });
+
+/* ---------- saved on this device ----------
+   - sw.js keeps the site's files (images, fonts, frames) in the browser cache, so a second visit
+     loads almost instantly; the pages themselves are always fetched fresh when online.
+   - "site.visited" makes the intro shorter on return visits. */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+let visited = false; try { visited = localStorage.getItem("site.visited") === "1"; localStorage.setItem("site.visited", "1"); } catch (e) {}
+const MIN_INTRO = visited ? 300 : 600, MAX_INTRO = visited ? 1500 : 2500;
+
 /* ---------- entry loader ----------
    Waits only for the first screen (title + strip): at least 0.6 s, at most 2.5 s, so slow phones are not kept waiting.
    The lower sections (data-src) start loading right after, so they never compete with the first screen for bandwidth.
@@ -76,9 +99,9 @@ function begin() {
 const t0 = performance.now();
 function check() {
   document.querySelector("#intro .bar i").style.width = Math.max(12, FIRST.filter(f => ready.has(f.contentWindow)).length / FIRST.length * 100) + "%";
-  if (FIRST.every(f => ready.has(f.contentWindow))) setTimeout(begin, Math.max(0, 600 - (performance.now() - t0)));
+  if (FIRST.every(f => ready.has(f.contentWindow))) setTimeout(begin, Math.max(0, MIN_INTRO - (performance.now() - t0)));
 }
-setTimeout(begin, 2500);   // never keep anyone waiting
+setTimeout(begin, MAX_INTRO);   // never keep anyone waiting
 check();
 
 /* full-screen request from a section: a placeholder keeps the page from jumping,

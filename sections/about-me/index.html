@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>About Me – Animated</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="../../shared/paper.css">
 <script>if (parent === window) document.documentElement.classList.add("paper");</script>
 <style>
@@ -273,7 +273,7 @@ new ResizeObserver(() => { measure(); render(lastT, lastH); }).observe($("root")
 window.renderAt = async t => { lastT = lastH = t; render(t); };
 window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))])
   .then(() => { measure(); render(0); });
-if (!RECORD) window.ready.then(() => Layer.start($("root"), t => { lastT = t % CONFIG.total; lastH = Math.min(t, HOLD); render(lastT, lastH); }));
+if (!RECORD) window.ready.then(() => Layer.start($("root"), t => { lastT = t % CONFIG.total; lastH = Math.min(t, HOLD); render(lastT, lastH); }, { restart: false }));   // text must not replay
 
 </script>
 </body>
