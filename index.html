@@ -128,8 +128,16 @@ check();
 /* full-screen request from a section: a placeholder keeps the page from jumping,
    the section is pinned over the screen, and it is told where it was so its content stays put */
 let holder = null;
+/* phone Back button while a book is open: closes the book instead of leaving the site */
+let bookHist = false, skipPop = false;
+addEventListener("popstate", () => {
+  if (skipPop) { skipPop = false; return; }
+  if (bookHist) { bookHist = false; const f = frames.find(x => x.classList.contains("modal")); if (f) f.contentWindow.postMessage({ type: "layer-close" }, "*"); }
+});
 function modal(win, on) {
   const f = frames.find(x => x.contentWindow === win); if (!f) return;
+  if (on && !bookHist) { history.pushState({ book: 1 }, ""); bookHist = true; }
+  if (!on && bookHist) { bookHist = false; skipPop = true; history.back(); }      // closed with ✕ / Esc: drop the extra history step
   if (on) {
     if (f.classList.contains("modal")) { win.postMessage({ type: "layer-modal-ready", off: f._off }, "*"); return; }
     const r = f.getBoundingClientRect(); f._off = r.top;
