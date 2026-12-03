@@ -402,12 +402,13 @@ function closeBook() {
   const { w, h } = pageSize();
   $("lid").style.transform = "rotateY(0deg)"; setBk((innerWidth - w) / 2, (innerHeight - h) / 2, w, h, 1);
   setTimeout(() => {
-    els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect(); els[i].bk.style.visibility = "hidden";
-    $("bk").style.transition = "transform .85s cubic-bezier(.33,0,.12,1), opacity .3s ease";   // eases all the way in, no hard stop
-    setBk(r.left, r.top, w, h, r.height / h);
+    // The real (3D) book is back in its slot from here on; the flat flying copy heads to it and dissolves
+    // into it over the second half of the trip, so there is no swap and no double image at the end.
+    els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect();
+    $("bk").style.transition = "transform .8s cubic-bezier(.33,0,.12,1), opacity .45s ease .3s";
+    setBk(r.left, r.top, w, h, r.height / h); $("bk").style.opacity = 0;
     $("reader").classList.remove("on");
-    setTimeout(() => { els[i].bk.style.visibility = ""; $("bk").style.opacity = 0; }, 700);  // shelf book appears under it, flying copy fades out
-    setTimeout(() => { openIdx = -1; modal(false); }, 1020);
+    setTimeout(() => { $("bk").style.transition = "none"; openIdx = -1; modal(false); }, 800);
   }, 1000);
 }
 $("close").addEventListener("click", closeBook);
