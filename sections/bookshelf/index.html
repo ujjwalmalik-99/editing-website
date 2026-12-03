@@ -298,12 +298,15 @@ function beginTurn(dir) {
   fillLeft(b, k);
   return { sheet: spare, dir, k };
 }
+let settle = null;                               // the end of a turn that is still animating
 function finishTurn(t, done) {
   anim = true; const b = BOOKS[openIdx], sh = t.sheet;
   sh.style.transition = "transform .5s cubic-bezier(.3,.7,.2,1)";
   setAngle(sh, t.dir > 0 ? (done ? -180 : 0) : (done ? 0 : -180));
-  setTimeout(() => {
-    sh.style.transition = "";
+  const timer = setTimeout(() => settle && settle(), 520);
+  settle = () => {
+    clearTimeout(timer); settle = null;
+    sh.style.transition = ""; if (done) setAngle(sh, t.dir > 0 ? -180 : 0);
     if (done) {
       if (t.dir > 0) fillLeft(b, t.k);
       clearSheet(cur); cur.style.visibility = "hidden";
@@ -313,21 +316,24 @@ function finishTurn(t, done) {
       clearSheet(spare); spare.style.visibility = "hidden";
     }
     setAngle(cur, 0, 0); playIn(cur); anim = false;
-  }, 520);
+  };
 }
-function autoTurn(dir) { if (openIdx < 0 || anim || drag) return; const t = beginTurn(dir); if (t) requestAnimationFrame(() => requestAnimationFrame(() => finishTurn(t, true))); }
+function autoTurn(dir) { if (openIdx < 0 || drag) return; if (settle) settle(); const t = beginTurn(dir); if (t) requestAnimationFrame(() => requestAnimationFrame(() => finishTurn(t, true))); }
 
 const bk = $("bk");
 bk.addEventListener("pointerdown", e => {
-  if (openIdx < 0 || anim || !$("reader").classList.contains("open")) return;
+  if (openIdx < 0 || !$("reader").classList.contains("open")) return;
+  if (drag && drag.t) release();                  // a swipe the browser never finished: end it first
+  if (settle) settle();                           // swiping again while a page is still landing: land it now, take the new swipe
+  if (!e.isPrimary) return;
   if (e.target.tagName === "VIDEO" && e.clientY > e.target.getBoundingClientRect().bottom - 56) return;   // leave the video controls alone
-  drag = { x: e.clientX, y: e.clientY, id: e.pointerId, t: null, lx: e.clientX, lt: performance.now(), v: 0 };
+  drag = { x: e.clientX, y: e.clientY, id: e.pointerId, t: null, lx: e.clientX, lt: performance.now(), v: 0, f: 0 };
 });
 bk.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x;
   if (!drag.t) {
-    if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+    if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - drag.y) * .6) return;   // starts quickly, diagonal swipes count
     drag.t = beginTurn(dx < 0 ? 1 : -1);
     if (!drag.t) { drag = null; return; }
     try { bk.setPointerCapture(e.pointerId); } catch (err) {}
@@ -341,7 +347,8 @@ const release = () => {
   const flick = d.t.dir > 0 ? d.v < -.45 : d.v > .45;
   finishTurn(d.t, (d.f || 0) > .5 || flick);
 };
-bk.addEventListener("pointerup", release); bk.addEventListener("pointercancel", release);
+["pointerup", "pointercancel", "lostpointercapture"].forEach(t => bk.addEventListener(t, e => { if (drag && e.pointerId === drag.id) release(); }));
+addEventListener("pointerup", e => { if (drag && !drag.t && e.pointerId === drag.id) drag = null; });   // finger lifted elsewhere before the swipe began
 
 /* Inside index.html the open book takes the whole screen: the page pins this section full-screen
    ("layer-modal"); the shelf is shifted so it stays exactly where it was on screen. */
