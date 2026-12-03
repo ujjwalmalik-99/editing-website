@@ -90,6 +90,21 @@
   .math div span { color: var(--muted); font-family: Inter, sans-serif; font-weight: 400; font-size: .6em; letter-spacing: 0; margin: 0 .3em; }
   .math .win { color: var(--purple); font-size: clamp(26px, 3.6vw, 56px); }
 
+  /* ---------- 3b. one clip, two versions ---------- */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 70px); align-items: center; }
+  .split { position: relative; height: clamp(300px, 34vw, 500px); perspective: 1200px; }
+  .split .v { position: absolute; left: 50%; top: 50%; width: clamp(110px, 12vw, 180px); aspect-ratio: 9 / 16; border-radius: 16px;
+    border: 1px solid rgba(201,168,255,.2); box-shadow: 0 24px 50px rgba(0,0,0,.6); }
+  .split .v i { position: absolute; left: 12px; top: 12px; font: normal 500 10px/1 Inter, sans-serif; letter-spacing: 2px; color: rgba(255,255,255,.75); }
+  .split .v b { position: absolute; left: 12px; right: 12px; bottom: 14px; font: 900 clamp(12px, 1.1vw, 16px)/1.1 "Wide", sans-serif; }
+  .split .raw { background: linear-gradient(160deg, #2a2433, #121016); z-index: 2;
+    opacity: calc(1 - var(--p) * .85); transform: translate(-50%, -50%) scale(calc(1 - var(--p) * .15)); }
+  .split .a { background: linear-gradient(160deg, #8a3ff0, #3a1670); opacity: var(--p);
+    transform: translate(-50%, -50%) translateX(calc(var(--p) * -62%)) rotateY(calc(var(--p) * 16deg)) rotateZ(calc(var(--p) * -6deg)); }
+  .split .b { background: linear-gradient(160deg, #e8dcff, #8f6ad8); color: #1c1030; opacity: var(--p);
+    transform: translate(-50%, -50%) translateX(calc(var(--p) * 62%)) rotateY(calc(var(--p) * -16deg)) rotateZ(calc(var(--p) * 6deg)); }
+  .split .b i { color: rgba(28,16,48,.7); }
+
   /* ---------- 4. how it works ---------- */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2vw, 26px); margin-top: clamp(28px, 3.4vw, 52px); perspective: 1200px; }
   .step { padding: clamp(22px, 2.4vw, 36px); border-radius: 20px; background: linear-gradient(170deg, #16101f, #09070d); border: 1px solid rgba(255,255,255,.07);
@@ -118,7 +133,7 @@
   @media (max-width: 760px) {
     .problem { grid-template-columns: 1fr; }
     .pile { height: 360px; margin-top: 20px; }
-    .costs, .steps { grid-template-columns: 1fr; }
+    .costs, .steps, .two { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { .cta::before { animation: none; } }
 </style>
@@ -159,12 +174,27 @@
       <div class="tag">Monthly plan</div>
       <div class="amount">$60</div>
       <div class="per">per month</div>
-      <ul><li>2 edited videos, every day</li><li>For a full month</li><li>Edited by me, ready to post</li></ul>
+      <ul><li>2 edits every day: one clip, two styles</li><li>For a full month</li><li>Edited by me, ready to post</li></ul>
     </div></div>
     <div class="math">
       <div class="rise" data-a>2 videos <span>×</span> 30 days <span>=</span> 60 videos</div>
       <div class="rise" data-a>$60 <span>÷</span> 60 videos <span>=</span></div>
       <div class="rise win" data-a>about $1 a video</div>
+    </div>
+  </section>
+
+  <!-- 3b. why two: one raw clip, two versions (main post + trial reel) -->
+  <section class="scene two">
+    <div>
+      <p class="kicker slide" data-a>Why two a day</p>
+      <h2 class="mid rise soft" data-a>One clip.<br><span class="purple">Two versions.</span></h2>
+      <p class="lead rise" data-a>Trial reels have to be different from what you post on your main feed. Most people re-post the same video with a few small tweaks.</p>
+      <p class="lead rise" data-a>I take one raw clip and edit it twice: the same story, in two different styles. One goes on your main feed, the other on your trial reel.</p>
+    </div>
+    <div class="split" id="split" data-a>
+      <div class="v raw"><i>RAW CLIP</i><b>Your footage</b></div>
+      <div class="v a"><i>STYLE A</i><b>Main post</b></div>
+      <div class="v b"><i>STYLE B</i><b>Trial reel</b></div>
     </div>
   </section>
 
@@ -175,7 +205,7 @@
     <div class="steps">
       <div class="step" data-a><div class="n outline">01</div><h3>Subscribe</h3><p>Pick the $60 monthly plan.</p></div>
       <div class="step" data-a><div class="n outline">02</div><h3>Send your clips</h3><p>Share your raw footage whenever you shoot.</p></div>
-      <div class="step" data-a><div class="n purple">03</div><h3>Get 2 edits a day</h3><p>Two finished videos come back every day for the month.</p></div>
+      <div class="step" data-a><div class="n purple">03</div><h3>Get 2 versions a day</h3><p>Each day a clip comes back edited in two styles: one for your post, one for your trial reel.</p></div>
     </div>
   </section>
 
@@ -183,8 +213,8 @@
   <section class="scene cta-scene">
     <h2 class="big rise soft" data-a>Stop editing.</h2>
     <h2 class="big rise soft purple" data-a>Start posting.</h2>
-    <a class="cta rise" data-a id="cta" href="../../subscription.html" target="_top">Start my subscription · $60/mo <span class="arrow">&rarr;</span></a>
-    <p class="note">Opens the subscription page. Nothing is charged here.</p>
+    <a class="cta rise" data-a id="cta" href="../../subscription.html" target="_top">See how the subscription works <span class="arrow">&rarr;</span></a>
+    <p class="note">Just the details: how it works, how you send clips, and past work.</p>
   </section>
 </div>
 
@@ -213,7 +243,10 @@ function frame() {
   const key = off.toFixed(1) + "|" + vh + "|" + scrollY; if (key === lastKey) return; lastKey = key;   // nothing moved: no work
   for (const el of anims) {
     const top = el.getBoundingClientRect().top + off;
-    const p = clamp((vh * .96 - top) / (vh * .5));          // 0 when it enters at the bottom, 1 when it reaches the middle
+    const r = el.getBoundingClientRect(), bottom = top + r.height;
+    // 0 when it enters at the bottom, 1 when it reaches the middle -- or as soon as it is fully on screen,
+    // so the last items (the button) finish even though the page ends before they reach the middle
+    const p = bottom <= vh * .98 ? 1 : clamp((vh * .96 - top) / (vh * .5));
     el.style.setProperty("--p", p.toFixed(3));
   }
   // pile: clips drop in one by one while the pile crosses the screen
