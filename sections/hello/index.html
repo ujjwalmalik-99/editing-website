@@ -196,10 +196,11 @@ function state(t) {
   return { k: "bw", p: 0 };
 }
 
-function render(t) {
-  const st = state(t), n = CONFIG.frames;
+function render(t, still = false) {
+  const st = still ? { k: "still", p: 0 } : state(t), n = CONFIG.frames;
   let fi = 0, mode = "color";
-  if (st.k === "bw") { fi = 0; mode = "bw"; }
+  if (st.k === "still") fi = 0;                 // standing, in colour, while the turn is still loading
+  else if (st.k === "bw") { fi = 0; mode = "bw"; }
   else if (st.k === "fwd") fi = Math.min(n - 1, Math.floor(st.p * n));
   else if (st.k === "rev") fi = Math.max(0, n - 1 - Math.floor(st.p * n));
   else mode = ["white", "bw", "white", "color", "white", "bw", "color"][Math.floor(st.p * 7)];   // flicker: hard cuts
@@ -241,13 +242,21 @@ window.LOOP = LOOP;
 window.renderAt = async t => render(t);
 fitText();
 new ResizeObserver(fitText).observe($("root"));
-window.ready = Promise.all([
-  document.fonts.load("900 40px Wide"), document.fonts.load("40px Bebas"), document.fonts.load("700 40px Oswald"),
-  ...frames.map(f => f.decode().catch(() => {})),
-  // frames.json is optional (fetch fails when the page is opened from disk); FOOT already has its value
-  fetch("assets/frames/frames.json").then(r => r.json()).then(j => { const b = j.boxes.map(q => q[3]).sort((a, c) => a - c); FOOT = b[b.length >> 1]; }).catch(() => {}),
-]).then(() => { fitText(); render(0); });
-if (!RECORD) window.ready.then(() => Layer.start($("root"), t => render(t)));
+/* Fast first paint: the section shows as soon as the fonts and the FIRST frame (character standing) are in.
+   The other 191 frames keep loading in the background; the turn starts once they are all there. */
+const fonts = Promise.all([document.fonts.load("900 40px Wide"), document.fonts.load("40px Bebas"), document.fonts.load("700 40px Oswald")]);
+const allFrames = Promise.all(frames.map(f => f.decode().catch(() => {})));
+// frames.json is optional (fetch fails when the page is opened from disk); FOOT already has its value
+const meta = fetch("assets/frames/frames.json").then(r => r.json()).then(j => { const b = j.boxes.map(q => q[3]).sort((a, c) => a - c); FOOT = b[b.length >> 1]; }).catch(() => {});
+const firstPaint = Promise.all([fonts, frames[0].decode().catch(() => {})]).then(() => { fitText(); render(0, true); });
+let turning = false; allFrames.then(() => turning = true);
+window.ready = RECORD ? Promise.all([firstPaint, allFrames, meta]) : firstPaint;   // the video recorder needs every frame
+let since = 0;   // clock time when the full turn became available
+if (!RECORD) firstPaint.then(() => Layer.start($("root"), t => {
+  if (!turning) { since = t; render(0, true); return; }
+  if (t < since) since = 0;                      // scrolled away and back: replay from the start
+  render(t - since);
+}));
 
 </script>
 </body>

@@ -273,7 +273,7 @@ new ResizeObserver(() => { measure(); render(lastT, lastH); }).observe($("root")
 window.renderAt = async t => { lastT = lastH = t; render(t); };
 window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))])
   .then(() => { measure(); render(0); });
-if (!RECORD) window.ready.then(() => Layer.start($("root"), t => { lastT = t % CONFIG.total; lastH = Math.min(t, HOLD); render(lastT, lastH); }, { restart: false }));   // text must not replay
+if (!RECORD) window.ready.then(() => Layer.start($("root"), t => { lastT = t % CONFIG.total; lastH = Math.min(t, HOLD); render(lastT, lastH); }));   // replays from the start (words too) each time you come back
 
 </script>
 </body>

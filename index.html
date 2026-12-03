@@ -89,11 +89,21 @@ const MIN_INTRO = visited ? 300 : 600, MAX_INTRO = visited ? 1500 : 2500;
 const frames = [...document.querySelectorAll("iframe")], ready = new Set(), FIRST = frames.slice(0, 2);
 let started = false;
 const play = w => w && w.postMessage({ type: "layer-play" }, "*");
+/* the lower sections load one at a time, top to bottom: the next one you will reach gets the bandwidth first */
+const queue = frames.filter(f => f.dataset.src);
+let nextTimer;
+function loadNext() {
+  clearTimeout(nextTimer);
+  const f = queue.shift(); if (!f) return;
+  f.src = f.dataset.src; delete f.dataset.src;
+  nextTimer = setTimeout(loadNext, 4000);          // a slow section never blocks the ones below it
+}
 function begin() {
   if (started) return; started = true;
   document.getElementById("intro").classList.add("out");
   document.body.classList.remove("loading");
-  frames.forEach(f => { if (f.dataset.src) { f.src = f.dataset.src; delete f.dataset.src; } else play(f.contentWindow); });
+  frames.forEach(f => { if (!f.dataset.src) play(f.contentWindow); });
+  loadNext();
   setTimeout(() => document.getElementById("intro").remove(), 900);
 }
 const t0 = performance.now();
@@ -139,7 +149,7 @@ addEventListener("message", e => {
   const d = e.data;
   if (!d) return;
   if (d.type === "layer-modal") { modal(e.source, d.on); return; }
-  if (d.type === "layer-ready") { ready.add(e.source); if (started) play(e.source); else check(); return; }
+  if (d.type === "layer-ready") { ready.add(e.source); if (started) { play(e.source); loadNext(); } else check(); return; }
   if (d.type !== "layer-height") return;
   for (const f of document.querySelectorAll("iframe"))
     if (f.contentWindow === e.source) { f.style.height = d.h + "px"; break; }
