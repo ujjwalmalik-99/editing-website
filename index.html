@@ -47,31 +47,32 @@
 <iframe class="marquee" src="marquee/index.html"         title="About me marquee"></iframe>
 <iframe class="tall"    src="about-me/index.html"        title="About me"></iframe>
 <div class="tear"></div>
-<iframe class="tall"    src="hello/index.html"           title="Hello"></iframe>
-<iframe class="tall"    src="services/index.html"        title="Services"></iframe>
-<iframe id="showreel"   src="influencer-animation-web/index.html?embed" title="Showreel"></iframe>
+<iframe class="tall"    data-src="hello/index.html"           title="Hello"></iframe>
+<iframe class="tall"    data-src="services/index.html"        title="Services"></iframe>
+<iframe id="showreel"   data-src="influencer-animation-web/index.html?embed" title="Showreel"></iframe>
 
 <script>
 /* ---------- entry loader ----------
-   Waits for the first screen's sections (title, strip, about me) to load their assets: at least 0.6 s, at most 4 s.
+   Waits only for the first screen (title + strip): at least 0.6 s, at most 2.5 s, so slow phones are not kept waiting.
+   The lower sections (data-src) start loading right after, so they never compete with the first screen for bandwidth.
    Then it slides away and tells every section "layer-play". Each section starts its own clock only
    while it is on screen (shared/layer.js), so nothing plays behind the loader and nothing runs off screen. */
-const frames = [...document.querySelectorAll("iframe")], ready = new Set(), FIRST = frames.slice(0, 3);
+const frames = [...document.querySelectorAll("iframe")], ready = new Set(), FIRST = frames.slice(0, 2);
 let started = false;
 const play = w => w && w.postMessage({ type: "layer-play" }, "*");
 function begin() {
   if (started) return; started = true;
   document.getElementById("intro").classList.add("out");
   document.body.classList.remove("loading");
-  frames.forEach(f => play(f.contentWindow));
+  frames.forEach(f => { if (f.dataset.src) { f.src = f.dataset.src; delete f.dataset.src; } else play(f.contentWindow); });
   setTimeout(() => document.getElementById("intro").remove(), 900);
 }
 const t0 = performance.now();
 function check() {
-  document.querySelector("#intro .bar i").style.width = Math.max(12, ready.size / frames.length * 100) + "%";
+  document.querySelector("#intro .bar i").style.width = Math.max(12, FIRST.filter(f => ready.has(f.contentWindow)).length / FIRST.length * 100) + "%";
   if (FIRST.every(f => ready.has(f.contentWindow))) setTimeout(begin, Math.max(0, 600 - (performance.now() - t0)));
 }
-setTimeout(begin, 4000);   // never keep anyone waiting
+setTimeout(begin, 2500);   // never keep anyone waiting
 check();
 
 /* torn separators (drawn once; preserveAspectRatio="none" stretches them to any width) */

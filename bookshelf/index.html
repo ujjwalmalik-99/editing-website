@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Work – Bookshelf</title>
+<style>
+  @font-face { font-family: "Serif"; font-weight: 400; src: url(assets/fonts/playfair-display-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Serif"; font-weight: 700; src: url(assets/fonts/playfair-display-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; src: url(assets/fonts/inter-latin-400-normal.woff2) format("woff2"); }
+  :root { --accent: #a77bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #070708; color: #eee; font-family: Inter, sans-serif; overflow: hidden; user-select: none; }
+  #stage { position: fixed; inset: 0; touch-action: pan-y; cursor: grab;
+    background: radial-gradient(ellipse 70% 55% at 50% 52%, #1c1a22 0%, #0b0b0d 60%, #050506 100%); }
+  #stage.drag { cursor: grabbing; }
+  header { position: absolute; top: 4vh; left: 0; right: 0; text-align: center; pointer-events: none; }
+  header h1 { margin: 0; font: 700 clamp(20px, 2.2vw, 30px) "Serif", serif; letter-spacing: 6px; color: #f3ecff; }
+  header p { margin: 6px 0 0; font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: #8d86a0; }
+
+  /* ---------- 3D shelf ---------- */
+  #scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; perspective: 1500px; perspective-origin: 50% 40%; }
+  #world { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+  #plank { position: absolute; left: -2000px; width: 4000px; height: 26px; transform-style: preserve-3d;
+    background: linear-gradient(#3a3440, #1d1a22); box-shadow: 0 30px 60px rgba(0,0,0,.7); }
+  #plank::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 300px; transform-origin: bottom; transform: rotateX(90deg);
+    background: linear-gradient(#141218, #2a2630); }
+  .book { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  .f { position: absolute; left: 0; top: 0; backface-visibility: hidden; }
+  .spine { border-radius: 4px 4px 3px 3px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 22px 0 18px;
+    box-shadow: inset 6px 0 10px -4px rgba(255,255,255,.18), inset -8px 0 12px -4px rgba(0,0,0,.55); }
+  .tex { position: absolute; inset: 0; background: url(assets/cloth.png); background-size: 128px; mix-blend-mode: multiply; opacity: .9; pointer-events: none; }
+  .gloss { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.12) 30%, rgba(255,255,255,0) 55%, rgba(0,0,0,.35)); pointer-events: none; }
+  .band { width: 74%; height: 7px; position: relative; z-index: 1;
+    background: linear-gradient(90deg, #8c6a2a, #f3d58a 50%, #8c6a2a); box-shadow: 0 10px 0 -3px #c9a453; border-radius: 1px; }
+  .spine .ttl { position: relative; z-index: 1; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; letter-spacing: 3px;
+    font: 700 21px "Serif", serif; text-transform: uppercase;
+    background: linear-gradient(180deg, #fff2c4, #d2a94f 50%, #fff0b8); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); }
+  .cover { overflow: hidden; border-radius: 3px 6px 6px 3px; background: #111; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover .tex { opacity: .35; mix-blend-mode: overlay; background-size: 160px; }
+  .cover .hinge { position: absolute; left: 0; top: 0; bottom: 0; width: 20px;
+    background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(255,255,255,.18) 40%, rgba(0,0,0,.25) 60%, transparent); }
+  .cover .sheen { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%, rgba(0,0,0,.25)); }
+  .backc { border-radius: 6px 3px 3px 6px; }
+  .top { background: url(assets/edges.png) #e8e0cc; background-size: 64px 3px; border-radius: 2px; }
+  .shadow { position: absolute; left: 0; top: 0; transform-origin: center; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0,0,0,.75), rgba(0,0,0,0)); pointer-events: none; }
+  #caption { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+  #caption h2 { margin: 0; font: 400 clamp(20px, 2vw, 28px) "Serif", serif; color: #fff; transition: opacity .25s; }
+  #caption p { margin: 6px 0 0; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #9d95b3; }
+  #bar { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); width: min(260px, 50vw); height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; }
+  #bar i { position: absolute; top: 0; height: 100%; background: var(--accent); border-radius: 2px; }
+
+  /* ---------- open book ---------- */
+  #reader { position: fixed; inset: 0; pointer-events: none; perspective: 2600px; }
+  #reader.on { pointer-events: auto; }
+  #veil { position: absolute; inset: 0; background: rgba(5,5,6,.9); opacity: 0; transition: opacity .5s; backdrop-filter: blur(6px); }
+  #reader.on #veil { opacity: 1; }
+  #bk { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; opacity: 0; }
+  .page { position: absolute; inset: 0; background: url(assets/paper.png) #efe8d8; background-size: 256px; background-blend-mode: multiply; border-radius: 2px 8px 8px 2px;
+    box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 18px 0 30px -18px rgba(0,0,0,.45); padding: 5%; }
+  #right video { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; background: #000; }
+  #lid { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.6,.05,.25,1); }
+  #lid > div { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
+  #lidFront { border-radius: 3px 8px 8px 3px; }
+  #lidFront img { width: 100%; height: 100%; object-fit: cover; }
+  #lidBack { transform: rotateY(180deg); border-radius: 8px 2px 2px 8px; background: url(assets/paper.png) #efe8d8; background-size: 256px; background-blend-mode: multiply; color: #2a2433;
+    padding: 12% 11%; display: flex; flex-direction: column; justify-content: center; box-shadow: inset -22px 0 34px -20px rgba(0,0,0,.45); }
+  #lidBack small { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #7a52d6; }
+  #lidBack h3 { margin: 8px 0 10px; font: 400 clamp(24px, 2.6vw, 44px)/1.05 "Serif", serif; }
+  #lidBack p { font-size: clamp(12px, .95vw, 15px); line-height: 1.6; opacity: .85; margin: 0 0 14px; }
+  #lidBack .meta { font-size: 11px; letter-spacing: 1px; opacity: .65; line-height: 1.8; }
+  #close { position: absolute; top: 18px; right: 18px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(20,20,24,.8); color: #fff; font-size: 20px; cursor: pointer; opacity: 0; transition: opacity .3s; }
+  #reader.open #close { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header><h1>MY WORK</h1><p>swipe the shelf · tap a book</p></header>
+  <div id="scene"><div id="world"><div id="plank"></div></div></div>
+  <div id="caption"><h2></h2><p></p></div>
+  <div id="bar"><i></i></div>
+</div>
+
+<div id="reader"><div id="veil"></div>
+  <div id="bk">
+    <div class="page" id="right"><video id="vid" playsinline controls preload="none"></video></div>
+    <div id="lid"><div id="lidFront"><img alt=""></div>
+      <div id="lidBack"><small></small><h3></h3><p></p><div class="meta"></div></div></div>
+  </div>
+  <button id="close" aria-label="Close">✕</button>
+</div>
+
+<script>
+/* ======================================================================
+   BOOKS – one entry = one book (no extra books are added).
+   thumb : cover image, 9:16      video : mp4 file or URL, shown on the first page (9:16)
+   ====================================================================== */
+const BOOKS = [
+  { title: "Brand Film",   color: "#4b2a8c", thumb: "assets/thumbs/t1.jpg", video: "assets/videos/v1.mp4", tag: "Commercial",      year: 2024, client: "Client name", details: "Write what you did on this project: concept, edit, colour, motion." },
+  { title: "Reels Pack",   color: "#8f2d1c", thumb: "assets/thumbs/t2.jpg", video: "assets/videos/v2.mp4", tag: "Short-form",      year: 2025, client: "Client name", details: "Hook-first vertical edits with captions and sound design, built for retention." },
+  { title: "Motion Promo", color: "#0f5a4a", thumb: "assets/thumbs/t3.jpg", video: "assets/videos/v3.mp4", tag: "Motion graphics", year: 2025, client: "Client name", details: "Kinetic type and 2D motion explaining the product in under 30 seconds." },
+  { title: "YouTube Edit", color: "#1c3170", thumb: "assets/thumbs/t4.jpg", video: "assets/videos/v4.mp4", tag: "Long-form",       year: 2024, client: "Client name", details: "Pacing, b-roll, zooms and graphics for a long-form channel episode." },
+  { title: "Color Grade",  color: "#6d1230", thumb: "assets/thumbs/t5.jpg", video: "assets/videos/v5.mp4", tag: "Colour grading",  year: 2023, client: "Client name", details: "Look development and grading in DaVinci Resolve." },
+  { title: "UGC Ad",       color: "#26262b", thumb: "assets/thumbs/t6.jpg", video: "assets/videos/v6.mp4", tag: "UGC ads",         year: 2025, client: "Client name", details: "Creator-style ad with fast cuts, captions and a clear call to action." },
+];
+
+/* ====================================================================== */
+const $ = id => document.getElementById(id);
+const N = BOOKS.length;
+let H, CW, T, GAP;                               // book height, cover width (9:16), thickness, gap
+function sizes() {
+  H = Math.min(innerHeight * .5, 520, innerWidth * .95);
+  CW = H * 9 / 16; T = Math.max(34, H * .13); GAP = Math.max(4, T * .1);
+}
+sizes();
+
+/* build 3D books */
+const els = BOOKS.map((b, i) => {
+  const bk = document.createElement("div"); bk.className = "book";
+  bk.innerHTML = `
+    <div class="f spine" style="background:${b.color}"><div class="tex"></div><div class="gloss"></div><div class="band"></div><div class="ttl">${b.title}</div><div class="band"></div></div>
+    <div class="f cover"><img src="${b.thumb}" alt="" draggable="false"><div class="tex"></div><div class="hinge"></div><div class="sheen"></div></div>
+    <div class="f backc" style="background:${b.color}"><div class="tex"></div></div>
+    <div class="f top"></div>`;
+  const sh = document.createElement("div"); sh.className = "shadow";
+  $("world").appendChild(sh); $("world").appendChild(bk);
+  return { bk, sh, spine: bk.children[0], cover: bk.children[1], back: bk.children[2], top: bk.children[3] };
+});
+function layoutFaces() {
+  sizes();
+  els.forEach(e => {
+    Object.assign(e.spine.style, { width: T + "px", height: H + "px", transform: `translate(${-T / 2}px,${-H}px) translateZ(${CW / 2}px)` });
+    Object.assign(e.cover.style, { width: CW + "px", height: H + "px", transform: `translate(${-CW / 2}px,${-H}px) rotateY(90deg) translateZ(${T / 2}px)` });
+    Object.assign(e.back.style,  { width: CW + "px", height: H + "px", transform: `translate(${-CW / 2}px,${-H}px) rotateY(-90deg) translateZ(${T / 2}px)` });
+    Object.assign(e.top.style,   { width: T + "px", height: CW + "px", transform: `translate(${-T / 2}px,${-CW / 2 - H}px) rotateX(90deg) translateZ(${0}px)` });
+    Object.assign(e.sh.style, { width: CW * 1.3 + "px", height: CW * .55 + "px" });
+    e.spine.querySelector(".ttl").style.fontSize = Math.max(12, T * .36) + "px";
+  });
+  $("plank").style.top = "0px";
+  $("world").style.top = (innerHeight * .5 + H * .42) + "px";
+  $("caption").style.top = (innerHeight * .5 + H * .42 + 46) + "px";
+}
+
+/* position along the shelf is a float: 0 .. N-1. Dragging moves it, release snaps. */
+let pos = (N - 1) / 2 | 0, vel = 0, target = pos, dragging = false;
+const sm = x => x * x * (3 - 2 * x);
+function render() {
+  const half = (CW - T) / 2 + GAP;
+  els.forEach((e, i) => {
+    const d = i - pos, ad = Math.abs(d), w = sm(Math.max(0, 1 - ad));     // w = 1 for the book in focus
+    const x = d * (T + GAP) + half * Math.max(-1, Math.min(1, d));
+    const z = w * CW * .35;                                                // pulled toward you
+    const a = -90 * w;                                                     // turns to show its cover
+    const tilt = Math.max(-1, Math.min(1, d)) * (1 - w) * 4;               // neighbours lean a touch
+    e.bk.style.transform = `translate3d(${x}px,0,${z}px) rotateY(${a}deg) rotateZ(${tilt * 0}deg)`;
+    e.bk.style.zIndex = 100 - Math.round(ad * 10);
+    e.sh.style.transform = `translate3d(${x - CW * .65}px,${-CW * .27}px,${z - 4}px) rotateX(90deg)`;
+    e.sh.style.opacity = .55 + w * .45;
+  });
+  const k = Math.round(pos), b = BOOKS[Math.max(0, Math.min(N - 1, k))];
+  const cap = $("caption"); if (cap.dataset.k != k) { cap.dataset.k = k; cap.querySelector("h2").textContent = b.title; cap.querySelector("p").textContent = `${b.tag} · ${b.year}`; }
+  cap.style.opacity = sm(Math.max(0, 1 - Math.abs(pos - k) * 2.2));
+  const bw = 100 / N; Object.assign($("bar").firstElementChild.style, { width: bw + "%", left: (pos / Math.max(1, N - 1)) * (100 - bw) + "%" });
+}
+function tick() {
+  if (!dragging) {                               // spring toward the snapped target
+    const f = (target - pos) * .14; vel = vel * .72 + f; pos += vel;
+    if (Math.abs(target - pos) < .0005 && Math.abs(vel) < .0005) { pos = target; vel = 0; }
+  }
+  render(); requestAnimationFrame(tick);
+}
+
+/* touch / pen / mouse drag with momentum, wheel and keys */
+let sx = 0, sp = 0, lastX = 0, lastT = 0, v = 0, moved = 0;
+const step = () => T + GAP;
+$("stage").addEventListener("pointerdown", e => { if (openIdx >= 0) return; dragging = true; moved = 0; sx = lastX = e.clientX; sp = pos; lastT = performance.now(); v = 0;
+  $("stage").setPointerCapture(e.pointerId); $("stage").classList.add("drag"); });
+$("stage").addEventListener("pointermove", e => { if (!dragging) return;
+  const now = performance.now(), dx = e.clientX - lastX; v = dx / Math.max(1, now - lastT); lastX = e.clientX; lastT = now;
+  moved = Math.max(moved, Math.abs(e.clientX - sx));
+  let p = sp - (e.clientX - sx) / step();
+  if (p < 0) p *= .35; if (p > N - 1) p = N - 1 + (p - N + 1) * .35;     // rubber band at the ends
+  pos = p; });
+$("stage").addEventListener("pointerup", e => { if (!dragging) return; dragging = false; $("stage").classList.remove("drag");
+  if (moved < 8) { tap(e); return; }
+  target = Math.max(0, Math.min(N - 1, Math.round(pos - v * 220 / step()))); vel = 0; });
+$("stage").addEventListener("pointercancel", () => { dragging = false; target = Math.max(0, Math.min(N - 1, Math.round(pos))); });
+let wt; addEventListener("wheel", e => { if (openIdx >= 0) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  pos = Math.max(-.3, Math.min(N - .7, pos + d / step() / 2.2)); target = pos; vel = 0;
+  clearTimeout(wt); wt = setTimeout(() => target = Math.max(0, Math.min(N - 1, Math.round(pos))), 120); }, { passive: true });
+addEventListener("keydown", e => { if (e.key === "Escape") closeBook(); if (openIdx >= 0) return;
+  if (e.key === "ArrowRight") target = Math.min(N - 1, Math.round(target) + 1);
+  if (e.key === "ArrowLeft") target = Math.max(0, Math.round(target) - 1);
+  if (e.key === "Enter") openBook(Math.round(pos)); });
+function tap(e) {                                 // tap a book: focus it, or open it if it's already in focus
+  const f = Math.round(pos), inside = r => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  if (inside(els[f].cover.getBoundingClientRect())) { if (Math.abs(pos - f) < .08) openBook(f); return; }
+  els.forEach((x, i) => { if (i !== f && inside(x.spine.getBoundingClientRect())) target = i; });
+}
+
+/* ---------- open: book flies out, cover swings open. left = details, right = video ---------- */
+let openIdx = -1;
+function pageSize() { let h = Math.min(innerHeight * .84, 820), w = h * 9 / 16;
+  if (2 * w > innerWidth * .96) { w = innerWidth * .48; h = w * 16 / 9; } return { w, h }; }
+function setBk(x, y, w, h, s = 1) { Object.assign($("bk").style, { width: w + "px", height: h + "px", transform: `translate(${x}px,${y}px) scale(${s})` }); }
+function openBook(i) {
+  if (openIdx >= 0) return; openIdx = i; const b = BOOKS[i];
+  const r = els[i].cover.getBoundingClientRect();
+  $("lidFront").querySelector("img").src = b.thumb;
+  $("lidBack").querySelector("small").textContent = `${b.tag} · ${b.year}`;
+  $("lidBack").querySelector("h3").textContent = b.title;
+  $("lidBack").querySelector("p").textContent = b.details;
+  $("lidBack").querySelector(".meta").innerHTML = `Client — ${b.client}<br>Year — ${b.year}`;
+  const v = $("vid"); v.src = b.video;
+  const { w, h } = pageSize();
+  $("bk").style.transition = "none"; $("lid").style.transition = "none"; $("lid").style.transform = "rotateY(0deg)";
+  setBk(r.left, r.top, w, h, r.height / h); $("bk").style.opacity = 1; els[i].bk.style.visibility = "hidden";
+  $("reader").classList.add("on");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $("bk").style.transition = "transform .75s cubic-bezier(.22,.8,.2,1)";
+    setBk((innerWidth - w) / 2, (innerHeight - h) / 2, w, h, 1);
+    setTimeout(() => { if (openIdx !== i) return;
+      $("bk").style.transition = "transform 1.05s cubic-bezier(.6,.05,.25,1)";
+      setBk(innerWidth / 2, (innerHeight - h) / 2, w, h, 1);
+      $("lid").style.transition = ""; $("lid").style.transform = "rotateY(-180deg)";
+      $("reader").classList.add("open");
+      setTimeout(() => { if (openIdx === i) v.play().catch(() => {}); }, 650);
+    }, 780);
+  }));
+}
+function closeBook() {
+  if (openIdx < 0) return; const i = openIdx, v = $("vid"); v.pause();       // video stops when the book closes
+  $("reader").classList.remove("open");
+  const { w, h } = pageSize();
+  $("lid").style.transform = "rotateY(0deg)"; setBk((innerWidth - w) / 2, (innerHeight - h) / 2, w, h, 1);
+  setTimeout(() => {
+    els[i].bk.style.visibility = ""; const r = els[i].cover.getBoundingClientRect(); els[i].bk.style.visibility = "hidden";
+    $("bk").style.transition = "transform .75s cubic-bezier(.6,.05,.25,1)"; setBk(r.left, r.top, w, h, r.height / h);
+    $("reader").classList.remove("on");
+    setTimeout(() => { els[i].bk.style.visibility = ""; $("bk").style.opacity = 0; v.removeAttribute("src"); v.load(); openIdx = -1; }, 760);
+  }, 1000);
+}
+$("close").addEventListener("click", closeBook);
+$("veil").addEventListener("click", closeBook);
+
+addEventListener("resize", layoutFaces);
+document.fonts.ready.then(() => { layoutFaces(); target = pos; tick(); });
+</script>
+</body>
+</html>
