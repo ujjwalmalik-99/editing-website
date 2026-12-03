@@ -41,14 +41,15 @@
   #intro .bar i { display: block; height: 100%; width: 0; background: #a057f3; border-radius: 3px; transition: width .35s ease-out; }
   #intro .name { font: 600 12px/1 Arial, sans-serif; letter-spacing: 5px; color: #6b4fa8; }
   @keyframes beat { 50% { transform: scale(1.08); } }
-  body.loading { overflow: hidden; }
+  /* scroll lock (intro, open book): html is the element that scrolls here, so it is locked too */
+  html.locked, html.locked body { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
   /* site rules: purple selection, no image dragging, no zoom (also in shared/layer.js for every section) */
   ::selection { background: #d9c7fb; color: #1d1a22; }
   img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; }
 </style>
 </head>
-<body class="site loading">
+<body class="site">
 <div id="intro" class="site" aria-hidden="true"><div class="mark"><div class="play"></div><div class="bar"><i></i></div><div class="name">UJJAWAL</div></div></div>
 
 <iframe class="banner"  src="sections/portfolio-title/index.html" title="Portfolio title"></iframe>
@@ -62,6 +63,16 @@
 <iframe class="tall"    data-src="sections/pitch/index.html"     title="Editing subscription"></iframe>
 
 <script>
+/* ---------- scroll lock: while the intro shows and while a book is open ---------- */
+const html = document.documentElement;
+function lock(on) { html.classList.toggle("locked", on); }
+const KEYS = [" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"];
+const stop = e => { if (html.classList.contains("locked")) e.preventDefault(); };
+addEventListener("wheel", stop, { passive: false });
+addEventListener("touchmove", stop, { passive: false });
+addEventListener("keydown", e => { if (KEYS.includes(e.key)) stop(e); });
+lock(true);
+
 /* ---------- always start at the top on load / reload ---------- */
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 scrollTo(0, 0);
@@ -101,7 +112,7 @@ function loadNext() {
 function begin() {
   if (started) return; started = true;
   document.getElementById("intro").classList.add("out");
-  document.body.classList.remove("loading");
+  lock(false);
   frames.forEach(f => { if (!f.dataset.src) play(f.contentWindow); });
   loadNext();
   setTimeout(() => document.getElementById("intro").remove(), 900);
@@ -124,10 +135,10 @@ function modal(win, on) {
     const r = f.getBoundingClientRect(); f._off = r.top;
     holder = document.createElement("div");
     holder.style.cssText = `height:${f.offsetHeight}px;margin-top:${getComputedStyle(f).marginTop}`;
-    f.before(holder); f.classList.add("modal"); document.body.style.overflow = "hidden";
+    f.before(holder); f.classList.add("modal"); lock(true);
     win.postMessage({ type: "layer-modal-ready", off: r.top }, "*");
   } else {
-    f.classList.remove("modal"); if (holder) holder.remove(); holder = null; document.body.style.overflow = "";
+    f.classList.remove("modal"); if (holder) holder.remove(); holder = null; lock(false);
   }
 }
 
