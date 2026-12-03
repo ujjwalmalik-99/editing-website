@@ -106,9 +106,8 @@
     window.loopSeconds = period / CFG.speed;
     window.animReady = true;
     if (!window.EXPORT_MODE) {
-      const t0 = performance.now();
-      const tick = now => { renderAt((now - t0) / 1000); requestAnimationFrame(tick); };
-      requestAnimationFrame(tick);
+      if (window.Layer) Layer.start(document.getElementById("root"), renderAt);   // plays only after the intro, only on screen
+      else { const t0 = performance.now(); const tick = now => { renderAt((now - t0) / 1000); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
     }
   }
 

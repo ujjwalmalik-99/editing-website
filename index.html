@@ -24,19 +24,56 @@
      Height 0 in the flow, so it never pushes or hides content. */
   .tear { position: relative; height: 0; z-index: 3; pointer-events: none; }
   .tear svg { position: absolute; left: 0; top: calc(-1 * clamp(10px, 1.1vw, 18px)); width: 100%; height: clamp(26px, 2.8vw, 46px); overflow: visible; }
+  /* ---------- entry loader: short, minimal; sections start only after it leaves ---------- */
+  #intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+           transition: clip-path .7s cubic-bezier(.7,0,.2,1); clip-path: inset(0 0 0 0); }
+  #intro.out { clip-path: inset(0 0 100% 0); }
+  #intro .mark { display: grid; justify-items: center; gap: 18px; transition: opacity .3s, transform .5s; }
+  #intro.out .mark { opacity: 0; transform: translateY(-24px); }
+  #intro .play { width: 64px; height: 64px; border-radius: 19px; background: linear-gradient(#c085fa, #a057f3);
+                 box-shadow: 0 10px 24px rgba(120,60,220,.35); display: grid; place-items: center; animation: beat 1.1s ease-in-out infinite; }
+  #intro .play::after { content: ""; margin-left: 5px; border-left: 20px solid #fff; border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
+  #intro .bar { width: 140px; height: 3px; border-radius: 3px; background: rgba(120,70,210,.15); overflow: hidden; }
+  #intro .bar i { display: block; height: 100%; width: 0; background: #a057f3; border-radius: 3px; transition: width .35s ease-out; }
+  #intro .name { font: 600 12px/1 Arial, sans-serif; letter-spacing: 5px; color: #6b4fa8; }
+  @keyframes beat { 50% { transform: scale(1.08); } }
+  body.loading { overflow: hidden; }
 </style>
 </head>
-<body class="site">
+<body class="site loading">
+<div id="intro" class="site" aria-hidden="true"><div class="mark"><div class="play"></div><div class="bar"><i></i></div><div class="name">UJJAWAL</div></div></div>
 
 <iframe class="banner"  src="portfolio-title/index.html" title="Portfolio title"></iframe>
 <iframe class="marquee" src="marquee/index.html"         title="About me marquee"></iframe>
 <iframe class="tall"    src="about-me/index.html"        title="About me"></iframe>
 <div class="tear"></div>
-<iframe class="tall"    src="hello/index.html"           title="Hello" loading="lazy"></iframe>
-<iframe class="tall"    src="services/index.html"        title="Services" loading="lazy"></iframe>
-<iframe id="showreel"   src="influencer-animation-web/index.html?embed" title="Showreel" loading="lazy"></iframe>
+<iframe class="tall"    src="hello/index.html"           title="Hello"></iframe>
+<iframe class="tall"    src="services/index.html"        title="Services"></iframe>
+<iframe id="showreel"   src="influencer-animation-web/index.html?embed" title="Showreel"></iframe>
 
 <script>
+/* ---------- entry loader ----------
+   Waits for the first screen's sections (title, strip, about me) to load their assets: at least 0.6 s, at most 4 s.
+   Then it slides away and tells every section "layer-play". Each section starts its own clock only
+   while it is on screen (shared/layer.js), so nothing plays behind the loader and nothing runs off screen. */
+const frames = [...document.querySelectorAll("iframe")], ready = new Set(), FIRST = frames.slice(0, 3);
+let started = false;
+const play = w => w && w.postMessage({ type: "layer-play" }, "*");
+function begin() {
+  if (started) return; started = true;
+  document.getElementById("intro").classList.add("out");
+  document.body.classList.remove("loading");
+  frames.forEach(f => play(f.contentWindow));
+  setTimeout(() => document.getElementById("intro").remove(), 900);
+}
+const t0 = performance.now();
+function check() {
+  document.querySelector("#intro .bar i").style.width = Math.max(12, ready.size / frames.length * 100) + "%";
+  if (FIRST.every(f => ready.has(f.contentWindow))) setTimeout(begin, Math.max(0, 600 - (performance.now() - t0)));
+}
+setTimeout(begin, 4000);   // never keep anyone waiting
+check();
+
 /* torn separators (drawn once; preserveAspectRatio="none" stretches them to any width) */
 document.querySelectorAll(".tear").forEach((t, n) => {
   let s = 9 + n; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -53,7 +90,9 @@ document.querySelectorAll(".tear").forEach((t, n) => {
 });
 addEventListener("message", e => {
   const d = e.data;
-  if (!d || d.type !== "layer-height") return;
+  if (!d) return;
+  if (d.type === "layer-ready") { ready.add(e.source); if (started) play(e.source); else check(); return; }
+  if (d.type !== "layer-height") return;
   for (const f of document.querySelectorAll("iframe"))
     if (f.contentWindow === e.source) { f.style.height = d.h + "px"; break; }
 });

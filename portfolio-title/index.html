@@ -11,17 +11,29 @@
   @font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
   html, body { margin: 0; background: transparent; }
   /* paper comes from ../shared/paper.css; a soft purple glow sits behind the face */
-  #root { width: 100%; display: flex; justify-content: center;
+  /* extra room on top (content sits lower) with purple water drops on the paper behind the title */
+  #root { position: relative; width: 100%; display: flex; justify-content: center; padding-top: clamp(28px, 6vw, 120px); box-sizing: border-box;
     background: radial-gradient(30% 60% at 62% 55%, rgba(170,130,245,.28), rgba(170,130,245,0) 70%),
                 radial-gradient(35% 70% at 0% 0%, rgba(200,175,250,.25), rgba(200,175,250,0) 70%); }
   /* Scales to any width (phone -> desktop); height follows the 8:3 ratio. */
   #banner { width: 100%; max-width: 2400px; aspect-ratio: 2400 / 900; display: block; overflow: hidden; }
   body.record #banner { width: 100vw; max-width: none; }
+  #drops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #banner { position: relative; }
+  .drop { position: absolute; border-radius: 50% 50% 48% 52% / 58% 56% 44% 42%;
+    background:
+      radial-gradient(circle at 34% 28%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,0) 24%),
+      radial-gradient(circle at 62% 72%, rgba(255,255,255,.55) 0 6%, rgba(255,255,255,0) 18%),
+      radial-gradient(circle at 50% 55%, rgba(176,130,250,.10), rgba(160,110,245,.30) 70%, rgba(130,80,230,.45) 100%);
+    box-shadow: inset -2px -3px 5px rgba(255,255,255,.55), inset 2px 4px 7px rgba(90,40,180,.28),
+                1px 4px 6px rgba(60,25,130,.20), 0 1px 1px rgba(60,25,130,.18); }
   .letter { font: 900 290px "Unbounded", sans-serif; }
 </style>
+<script src="../shared/layer.js"></script>
 </head>
 <body>
 <div id="root">
+<div id="drops" aria-hidden="true"></div>
 <svg id="banner" viewBox="0 0 2400 900" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
@@ -71,6 +83,18 @@ CONFIG.duration = CONFIG.intro + CONFIG.period * CONFIG.videoLoops;
         the play button shrinks and jumps up into the hair, LIO falls down to the neck line
    2.7  final frame -> calm alive loop forever (letters breathe, face floats, sheen, ripple)
    ====================================================================== */
+/* water drops: fixed seed -> same layout every load; kept mostly to the edges so they never sit on the title */
+(() => { let q = 21; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, box = document.getElementById("drops");
+  for (let i = 0; i < 26; i++) {
+    const edge = i % 3 === 0 ? r() : (r() < .5 ? r() * .22 : .78 + r() * .22);    // x: mostly left/right edges
+    const y = i % 3 === 0 ? r() * .16 : r();                                            // top band, or anywhere at the edges
+    const sz = .5 + r() * (i % 5 === 0 ? 2.2 : 1.1);                                    // a few big drops, many small
+    const d = document.createElement("i"); d.className = "drop";
+    Object.assign(d.style, { left: (edge * 100).toFixed(2) + "%", top: (y * 100).toFixed(2) + "%",
+      width: sz.toFixed(2) + "vw", height: (sz * (1.05 + r() * .25)).toFixed(2) + "vw",
+      transform: `rotate(${(r() * 40 - 20).toFixed(1)}deg)`, opacity: (.7 + r() * .3).toFixed(2) });
+    box.appendChild(d); } })();
+
 const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
 const $ = id => document.getElementById(id);
 const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
@@ -227,8 +251,6 @@ function render(t) {
 }
 
 /* ---------- playback ---------- */
-// pause while the layer is off screen, so the section you are looking at runs smoothly
-window.VIS = true; new IntersectionObserver(e => window.VIS = e[0].isIntersecting).observe(document.getElementById("root"));
 
 const RECORD = new URLSearchParams(location.search).has("record");
 if (RECORD) document.body.classList.add("record");
@@ -236,13 +258,8 @@ window.renderAt = async t => render(t);
 window.ready = Promise.all([document.fonts.load('900 290px Unbounded'), document.fonts.load('700 40px Inter')]).then(() => document.fonts.ready)
   .then(() => new Promise(r => { const i = new Image(); i.onload = r; i.onerror = r; i.src = CONFIG.face; }))
   .then(() => { build(); solveHit(); render(0); });
-if (!RECORD) window.ready.then(() => { const t0 = performance.now();
-  (function loop(now) { if (window.VIS) render((now - t0) / 1000); requestAnimationFrame(loop); })(t0); });
+if (!RECORD) window.ready.then(() => Layer.start($("root"), t => render(t)));
 
-// report height to the parent page (index.html) so its iframe fits
-(() => { if (parent === window) return; const root = $("root");
-  const send = () => parent.postMessage({ type: "layer-height", h: Math.ceil(root.getBoundingClientRect().height) }, "*");
-  new ResizeObserver(send).observe(root); addEventListener("load", send); })();
 </script>
 </body>
 </html>

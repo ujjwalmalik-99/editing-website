@@ -90,6 +90,7 @@
     #ring { width: 6vw; border-width: 2px; }
   }
 </style>
+<script src="../shared/layer.js"></script>
 </head>
 <body>
 <div id="root">
@@ -206,7 +207,7 @@ function cursorAt(t) {
   return C[C.length - 1].slice(1);
 }
 
-function render(t) {
+function render(t, th = t) {   // th: time for title/body/dock (held at HOLD after the intro)
   if (!L) return;
   // ---------- head: pile pushes up, hair rides on top; tap -> slams shut
   const up = (n = 0) => eBack(prog(t, .1 + n * .025, .62 + n * .025), 1.4);
@@ -224,29 +225,29 @@ function render(t) {
   $("personClosed").style.opacity = prog(t, 3.0, 3.06) - prog(t, 3.22, 3.28);   // one blink
 
   // ---------- title / body boxes: open, then fold to a thin line
-  const tIn = eOut(prog(t, .15, .6)), tOut = eInOut(prog(t, 5.6, 6.0));
+  const tIn = eOut(prog(th, .15, .6)), tOut = eInOut(prog(th, 5.6, 6.0));
   const T = $("title"), Tc = T.querySelector(".content");
   T.style.setProperty("--w", lerp(.5, 1, tIn) * (1 - tOut) + .02 * tOut);
-  T.style.opacity = clamp(prog(t, .1, .25) * (1 - prog(t, 6.0, 6.2)));
-  Tc.style.opacity = prog(t, .3, .75) * (1 - tOut); Tc.style.filter = `blur(${(1 - prog(t, .3, .8)) * 14}px)`;
+  T.style.opacity = clamp(prog(th, .1, .25) * (1 - prog(th, 6.0, 6.2)));
+  Tc.style.opacity = prog(th, .3, .75) * (1 - tOut); Tc.style.filter = `blur(${(1 - prog(th, .3, .8)) * 14}px)`;
 
-  const bIn = eOut(prog(t, .5, 1.1)), bOut = eInOut(prog(t, 5.0, 5.5));
+  const bIn = eOut(prog(th, .5, 1.1)), bOut = eInOut(prog(th, 5.0, 5.5));
   const B = $("body");
   B.style.setProperty("--w", lerp(.43, 1, bIn) * (1 - bOut) + .012 * bOut);
   B.style.setProperty("--h", lerp(.4, 1, bIn));
-  B.style.opacity = clamp(prog(t, .45, .6) * (1 - prog(t, 5.55, 5.75)));
+  B.style.opacity = clamp(prog(th, .45, .6) * (1 - prog(th, 5.55, 5.75)));
   words.forEach((w, i) => {
-    const s = .95 + i * (1.3 / words.length), q = clamp(prog(t, s, s + .45) * (1 - bOut * 2));
+    const s = .95 + i * (1.3 / words.length), q = clamp(prog(th, s, s + .45) * (1 - bOut * 2));
     w.style.opacity = q; w.style.filter = `blur(${(1 - q) * 10}px)`; w.style.transform = `translateY(${(1 - q) * 10}px)`;
   });
 
   // ---------- dock
-  const dIn = eBack(prog(t, 1.4, 1.85)), dOut = eInOut(prog(t, 4.9, 5.3));
-  Object.assign($("dock").style, { opacity: clamp(prog(t, 1.4, 1.55) - dOut),
+  const dIn = eBack(prog(th, 1.4, 1.85)), dOut = eInOut(prog(th, 4.9, 5.3));
+  Object.assign($("dock").style, { opacity: clamp(prog(th, 1.4, 1.55) - dOut),
     transform: `translateY(${(1 - dIn) * 40 + dOut * 30}px) scale(${lerp(.8, 1, dIn)})` });
   const c = cursorAt(t);
   dockIcons.forEach((im, i) => {
-    const q = eBack(prog(t, 1.6 + i * .08, 2.0 + i * .08)), I = L.icons[i];
+    const q = eBack(prog(th, 1.6 + i * .08, 2.0 + i * .08)), I = L.icons[i];
     const hv = Math.max(0, 1 - Math.hypot(c[0] - I.x, c[1] - I.y) / (I.r * 1.4));
     im.style.transform = `scale(${q * (1 + hv * .25)}) translateY(${-hv * I.r * .15}px)`;
   });
@@ -264,22 +265,16 @@ function render(t) {
 }
 
 /* ---------- playback ---------- */
-// pause while the layer is off screen, so the section you are looking at runs smoothly
-window.VIS = true; new IntersectionObserver(e => window.VIS = e[0].isIntersecting).observe(document.getElementById("root"));
 
 const RECORD = new URLSearchParams(location.search).has("record");
-let lastT = 0;
-new ResizeObserver(() => { measure(); render(lastT); }).observe($("root"));
-window.renderAt = async t => { lastT = t; render(t); };
+let lastT = 0, lastH = 0;
+const HOLD = 4.8;   // after the first play the text, boxes and dock stay; only the head + cursor loop
+new ResizeObserver(() => { measure(); render(lastT, lastH); }).observe($("root"));
+window.renderAt = async t => { lastT = lastH = t; render(t); };
 window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))])
   .then(() => { measure(); render(0); });
-if (!RECORD) window.ready.then(() => { const t0 = performance.now();
-  (function loop(now) { if (window.VIS) { lastT = ((now - t0) / 1000) % CONFIG.total; render(lastT); } requestAnimationFrame(loop); })(t0); });
+if (!RECORD) window.ready.then(() => Layer.start($("root"), t => { lastT = t % CONFIG.total; lastH = Math.min(t, HOLD); render(lastT, lastH); }));
 
-// report height to the parent page (index.html) so its iframe fits
-(() => { if (parent === window) return; const root = $("root");
-  const send = () => parent.postMessage({ type: "layer-height", h: Math.ceil(root.getBoundingClientRect().height) }, "*");
-  new ResizeObserver(send).observe(root); addEventListener("load", send); })();
 </script>
 </body>
 </html>

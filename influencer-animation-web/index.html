@@ -16,12 +16,7 @@
 </head>
 <body>
 <div class="hero" id="root"><canvas id="stage" width="1448" height="1086"></canvas></div>
+<script src="../shared/layer.js"></script>
 <script src="animation.js"></script>
-<script>
-// report height to the parent page (index.html) so its iframe fits
-(() => { if (parent === window) return; const root = document.getElementById("root");
-  const send = () => parent.postMessage({ type: "layer-height", h: Math.ceil(root.getBoundingClientRect().height) }, "*");
-  new ResizeObserver(send).observe(root); addEventListener("load", send); })();
-</script>
 </body>
 </html>
