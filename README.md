@@ -1,6 +1,6 @@
 # Ujjawal – editing portfolio
 
-Live: https://ujjwalmalik-99.github.io/editing-website/
+Live: https://www.helld3m0n.xyz/ (GitHub Pages, custom domain in CNAME)
 
 ## Folders
 

@@ -1,0 +1,23 @@
+# Ujjawal (helld3m0n) - Video Editor & Motion Designer
+
+> Editing portfolio of Ujjawal Malik, a freelance video editor and motion designer from India. Short-form video (Reels, Shorts, TikTok), talking-head edits, motion graphics, documentary/explainer edits and product videos. Offers a monthly editing subscription.
+
+## Pages
+- [Home / portfolio](https://www.helld3m0n.xyz/): about me, skills, services, influencer showreel, "My work" bookshelf of edited videos, subscription pitch
+- [Editing subscription](https://www.helld3m0n.xyz/subscription.html): $60 a month, 2 edits a day, one clip delivered in two styles, 7 edit styles with samples; subscribe on WhatsApp
+
+## Sections (each is its own page, shown inside the home page)
+- [Portfolio title](https://www.helld3m0n.xyz/sections/portfolio-title/index.html)
+- [About me](https://www.helld3m0n.xyz/sections/about-me/index.html)
+- [Hello: education, skills, experience](https://www.helld3m0n.xyz/sections/hello/index.html)
+- [Services](https://www.helld3m0n.xyz/sections/services/index.html)
+- [Influencer showreel](https://www.helld3m0n.xyz/sections/influencer/index.html)
+- [My work: video bookshelf](https://www.helld3m0n.xyz/sections/bookshelf/index.html)
+- [Subscription pitch](https://www.helld3m0n.xyz/sections/pitch/index.html)
+
+## Tools
+Adobe Premiere Pro, DaVinci Resolve, CapCut, Photoshop, Blender
+
+## Contact
+- Instagram: https://instagram.com/ujjawalmalik_99
+- WhatsApp: https://wa.me/917078343501
