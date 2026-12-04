@@ -14,6 +14,8 @@ window.Layer = (() => {
   const st = document.createElement("style");
   st.textContent = `
     ::selection { background: #d9c7fb; color: #1d1a22; }
+    * { -webkit-tap-highlight-color: transparent; }
+    :focus:not(:focus-visible) { outline: none; }
     img, svg image, video { -webkit-user-drag: none; user-drag: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; }
     #root { transition: opacity .5s ease; }

@@ -48,6 +48,8 @@
   html.locked, html.locked body { overflow: hidden !important; overscroll-behavior: none; touch-action: none; }
   /* site rules: purple selection, no image dragging, no zoom (also in shared/layer.js for every section) */
   ::selection { background: #d9c7fb; color: #1d1a22; }
+  * { -webkit-tap-highlight-color: transparent; }
+  :focus:not(:focus-visible) { outline: none; }
   img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; }
 </style>
