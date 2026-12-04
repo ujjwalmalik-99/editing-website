@@ -7,7 +7,8 @@
     face: "#f7f7f7",          // letter face
     side: "#9bc3ff",          // 3D extrusion colour
     edge: "#000000",          // thin outline
-    phrase: ["VIDEO EDITOR", "clubdiamond", "MOTION DESIGNER", "diamondclub"],
+    // ?phrase=A|clubdiamond|B|diamondclub swaps the words (used by subscription.html)
+    phrase: new URLSearchParams(location.search).get("phrase")?.split("|") || ["VIDEO EDITOR", "clubdiamond", "MOTION DESIGNER", "diamondclub"],
     fontSize: 140,
     centerY: 660,             // vertical centre of the text band
     depth: 8,                // extrusion depth in px

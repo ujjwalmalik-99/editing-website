@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subscription | Ujjawal, video editor</title>
+<style>
+  @font-face { font-family: "Wide"; font-weight: 900; src: url(sections/pitch/assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Serif"; font-style: italic; src: url(sections/pitch/assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Inter"; font-weight: 400; src: url(sections/pitch/assets/fonts/inter-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Inter"; font-weight: 500; src: url(sections/pitch/assets/fonts/inter-latin-500-normal.woff2) format("woff2"); font-display: swap; }
+  :root { --purple: #8f5cf0; --shadow: #d9c7fb; --deep: #3b2470; --paper: #efeae0; --ink: #1d1a22; --white: #f4f1ea; --muted: #8e8899; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; background: #0b0a0c; }
+  ::selection { background: #d9c7fb; color: #1d1a22; }
+  img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+  a { color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 6vw, 90px); }
+  em { font: italic 400 1.12em/1 "Serif", serif; letter-spacing: 0; }
+  .big { font: 900 clamp(32px, 6vw, 96px)/1 "Wide", sans-serif; letter-spacing: -.035em; margin: 0; }
+  .mid { font: 900 clamp(24px, 3.4vw, 52px)/1.05 "Wide", sans-serif; letter-spacing: -.03em; margin: 0; }
+  .label { display: inline-block; padding: .65em 1.3em .6em; margin: 0 0 22px; transform: rotate(-2deg); background: var(--paper); color: var(--ink);
+    font: 500 12px/1 Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase;
+    clip-path: polygon(0 8%, 4% 0, 9% 10%, 14% 2%, 100% 0, 97% 30%, 100% 58%, 96% 100%, 0 100%, 3% 60%); }
+  .tape { position: absolute; width: 84px; height: 24px; background: rgba(236,230,214,.62); z-index: 2;
+    clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 80%, 96% 100%, 4% 96%, 0 70%, 4% 45%, 0 18%); }
+  .paper { position: relative; color: var(--ink); background-color: var(--paper); box-shadow: 0 18px 30px rgba(30,10,70,.35);
+    background-image: linear-gradient(rgba(70,40,130,.09) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(70,40,130,.09) 1.5px, transparent 1.5px);
+    background-size: 24px 24px; }
+  .r { opacity: 0; transform: translateY(36px) rotate(var(--rot, 0deg)); transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .r.in { opacity: 1; transform: translateY(0) rotate(var(--rot, 0deg)); }
+  @media (prefers-reduced-motion: reduce) { .r { opacity: 1; transform: rotate(var(--rot, 0deg)); transition: none; } }
+
+  /* ================= TOP: black ================= */
+  .black { color: var(--white); background: url(shared/grain.png) #0b0a0c; background-size: 128px 128px; position: relative; z-index: 1; }
+  .black em { color: #c9a8ff; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  .back { text-decoration: none; font: 500 13px/1 Inter, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+  .back:hover { color: var(--white); }
+  .logo { font: 900 15px/1 "Wide", sans-serif; letter-spacing: -.02em; }
+  .intro { display: grid; grid-template-columns: 1fr minmax(0, 640px); gap: clamp(20px, 4vw, 70px); align-items: center;
+    padding-left: max(clamp(20px, 6vw, 90px), calc((100vw - 1180px) / 2 + clamp(20px, 6vw, 90px))); }
+  /* the two looks: green on top, a fluid you stir away to see the black-shirt look underneath */
+  .looks { position: relative; width: 100%; aspect-ratio: 3 / 4; justify-self: end; touch-action: pan-y; cursor: crosshair;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent 98%); mask-image: linear-gradient(#000 70%, transparent 98%); }   /* melts into the band */
+  .looks img, .looks canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .looks img { object-fit: contain; pointer-events: none; }
+  .hint { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%) rotate(-2deg); z-index: 3; pointer-events: none; white-space: nowrap;
+    background: var(--paper); color: var(--ink); padding: 10px 18px; font: 500 12px/1 Inter, sans-serif; letter-spacing: 3px; text-transform: uppercase; transition: opacity .5s; }
+  .hint.gone { opacity: 0; }
+  .insta { padding-bottom: clamp(30px, 6vw, 90px); }
+  .handle { display: inline-block; margin-top: 6px; text-decoration: none; font: 900 clamp(22px, 2.8vw, 44px)/1 "Wide", sans-serif; letter-spacing: -.035em;
+    color: var(--purple); text-shadow: 5px -5px 0 var(--deep); overflow-wrap: anywhere; transition: transform .2s; }
+  .handle:hover { transform: translateY(-2px); }
+  .insta p { font-size: clamp(15px, 1.3vw, 18px); line-height: 1.6; color: #b9b3c4; max-width: 420px; margin: 20px 0 0; }
+  .insta .warn { font: italic 20px/1.35 "Serif", serif; color: var(--muted); }
+  /* artwork behind the cut-out: purple glow, sun rays and a halftone, all fading out at the edges */
+  .stage { position: relative; margin-top: -10vw; background: url(shared/grain.png) #0b0a0c; background-size: 128px 128px; }
+  .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 62%; pointer-events: none;
+    background: radial-gradient(ellipse 38% 55% at 50% 62%, rgba(143,92,240,.6), rgba(143,92,240,.12) 60%, transparent 75%),
+      repeating-conic-gradient(from 0deg at 50% 70%, rgba(201,168,255,.13) 0 4deg, transparent 4deg 12deg),
+      radial-gradient(rgba(201,168,255,.28) 1.4px, transparent 1.8px) 0 0 / 16px 16px;
+    -webkit-mask-image: radial-gradient(ellipse 48% 70% at 50% 70%, #000 35%, transparent 75%); mask-image: radial-gradient(ellipse 48% 70% at 50% 70%, #000 35%, transparent 75%);
+    animation: spin 60s linear infinite; }
+  @keyframes spin { to { filter: hue-rotate(25deg); } }
+  #band { display: block; width: 100%; height: 75vw; border: 0; position: relative; z-index: 0; pointer-events: none; background: transparent; }
+
+  /* ================= BOTTOM: colour ================= */
+  .color { position: relative; z-index: 1; color: #fff; background: url(shared/grain.png) var(--purple); background-size: 128px 128px; }
+  .color::before { content: ""; position: absolute; left: 0; right: 0; top: -20px; height: 22px; background: inherit;
+    clip-path: polygon(0 60%, 4% 30%, 9% 55%, 15% 20%, 22% 50%, 30% 25%, 37% 60%, 45% 15%, 52% 45%, 60% 20%, 68% 55%, 75% 25%, 83% 50%, 90% 18%, 96% 45%, 100% 30%, 100% 100%, 0 100%); }
+  .color em { color: var(--ink); }
+  .color section { padding: clamp(50px, 7vw, 110px) 0; }
+  .lead { font-size: clamp(15px, 1.3vw, 19px); line-height: 1.65; color: rgba(255,255,255,.86); max-width: 560px; margin: 18px 0 0; }
+
+  .plan { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 70px); align-items: center; }
+  .tagshadow { filter: drop-shadow(0 22px 26px rgba(30,10,70,.45)); display: grid; }
+  .pricetag { --rot: -4deg; width: min(400px, 100%); justify-self: center; box-shadow: none;
+    padding: clamp(28px, 3vw, 44px) clamp(24px, 3vw, 40px) clamp(28px, 3vw, 40px) clamp(54px, 5vw, 76px);
+    clip-path: polygon(14% 0, 100% 0, 100% 100%, 14% 100%, 0 50%); }
+  .pricetag .hole { position: absolute; left: clamp(22px, 2.2vw, 32px); top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--purple); }
+  .small { font: 500 11px/1 Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase; color: #6d6577; }
+  .amount { font: 900 clamp(60px, 7vw, 110px)/1 "Wide", sans-serif; letter-spacing: -.05em; color: var(--purple); text-shadow: 6px -6px 0 var(--shadow); margin: 12px 0 2px; }
+  .per { font: italic 22px/1 "Serif", serif; color: #4a4552; }
+  .ticks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 9px; }
+  .ticks li { font-size: clamp(14px, 1.1vw, 16px); line-height: 1.45; padding-left: 24px; position: relative; }
+  .ticks li::before { content: "\2713"; position: absolute; left: 0; color: var(--purple); font-weight: 500; }
+
+  /* one clip, two versions */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 70px); align-items: center; }
+  .split { position: relative; height: clamp(300px, 32vw, 460px); }
+  .pol { position: absolute; left: 50%; top: 50%; margin: 0; width: clamp(110px, 11vw, 160px); padding: 7px 7px 30px; background: #f2eee6; box-shadow: 0 14px 28px rgba(30,10,70,.4);
+    transition: transform 1.1s cubic-bezier(.2,.8,.2,1) .2s, opacity .8s .2s; transform: translate(-50%, -50%) rotate(-2deg); }
+  .pol .ph { aspect-ratio: 9 / 14; background: linear-gradient(160deg, #2a2730, #121115); }
+  .pol figcaption { position: absolute; left: 8px; right: 8px; bottom: 6px; font: italic 15px/1 "Serif", serif; color: #3a3542; white-space: nowrap; }
+  .pol .tape { left: 50%; top: -10px; margin-left: -35px; transform: rotate(4deg); width: 70px; }
+  .pol.a .ph { background: linear-gradient(160deg, #1d1a22, #3b2470); } .pol.b .ph { background: linear-gradient(160deg, #e8dcff, #a88be6); }
+  .pol.a, .pol.b { opacity: 0; }
+  .split.in .pol.raw { opacity: .25; transform: translate(-50%, -50%) scale(.88); }
+  .split.in .pol.a { opacity: 1; transform: translate(-50%, -50%) translateX(-64%) rotate(-7deg); }
+  .split.in .pol.b { opacity: 1; transform: translate(-50%, -50%) translateX(64%) rotate(6deg); }
+
+  /* how it works */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 2.6vw, 40px); margin-top: clamp(30px, 4vw, 54px); }
+  .note { padding: 30px 26px 32px; }
+  .note .tape { left: 50%; top: -11px; margin-left: -42px; transform: rotate(-3deg); }
+  .note .n { font: italic 400 44px/1 "Serif", serif; color: var(--purple); margin-bottom: 6px; }
+  .note h3 { font: 900 clamp(15px, 1.4vw, 20px)/1.15 "Wide", sans-serif; margin: 0 0 10px; letter-spacing: -.02em; }
+  .note p { margin: 0; font-size: 15px; line-height: 1.55; color: #4a4552; }
+  .steps > :nth-child(1) { --rot: -1.5deg; } .steps > :nth-child(2) { --rot: 1deg; } .steps > :nth-child(3) { --rot: -.5deg; }
+
+  /* ---------- albums: horizontal work. Tap one and it opens in place, like a book ---------- */
+  .albums { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(34px, 5vw, 80px) clamp(26px, 4vw, 64px); margin-top: clamp(36px, 5vw, 70px); }
+  .album { --hinge: left; --open: rotateY(-178deg); position: relative; aspect-ratio: 16 / 10.4; perspective: 2000px; cursor: pointer; outline: none; z-index: 1; }
+  .albums > .album:nth-child(odd) { --hinge: right; --open: rotateY(178deg); }       /* left column opens toward the middle */
+  .album.open { z-index: 6; }
+  .album .inside { position: absolute; inset: 0; border-radius: 6px; padding: 4.2% 4.2% 9%; background: #f2eee6; box-shadow: 0 22px 34px rgba(30,10,70,.4); }
+  .album .screen { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0b0a0c; overflow: hidden; border-radius: 2px; }
+  .album .screen video, .album .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  .album .screen .empty { position: absolute; inset: 0; display: grid; place-items: center; color: #6d6577; font: italic 20px/1 "Serif", serif;
+    background: repeating-linear-gradient(135deg, #141217 0 14px, #18161c 14px 28px); }
+  .album .cap { position: absolute; left: 4.2%; right: 4.2%; bottom: 2.6%; display: flex; justify-content: space-between; color: var(--ink); font: italic 18px/1 "Serif", serif; }
+  .album .cap b { font: 900 11px/1 "Wide", sans-serif; letter-spacing: 1px; align-self: center; }
+  .cover { position: absolute; inset: -1.5% -1.2%; transform-origin: var(--hinge) center; transform-style: preserve-3d;
+    transition: transform 1.1s cubic-bezier(.6,.02,.2,1); }
+  .album:not(.open):hover .cover, .album:not(.open):focus-visible .cover { transform: rotateY(calc(var(--peek, -1) * 14deg)); }
+  .albums > .album:nth-child(odd) { --peek: 1; }
+  .album.open .cover { transform: var(--open); }
+  .cover .front, .cover .backside { position: absolute; inset: 0; border-radius: 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .cover .front { background-color: var(--c, #2a1f45); overflow: hidden;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.08) 0 2px, transparent 2px 5px),
+      linear-gradient(120deg, rgba(255,255,255,.12), transparent 40%, rgba(0,0,0,.25));
+    box-shadow: 0 24px 36px rgba(30,10,70,.45), inset 0 0 0 1px rgba(255,255,255,.08); color: var(--fg, #f4f1ea); }
+  .cover .front::before { content: ""; position: absolute; inset: 7%; border: 1.5px solid currentColor; opacity: .45; border-radius: 3px; }      /* embossed frame */
+  .cover .front::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.08), rgba(0,0,0,.2)); }
+  .album:nth-child(even) .front::after { left: 0; } .album:nth-child(odd) .front::after { right: 0; transform: scaleX(-1); }   /* spine on the hinge side */
+  .cover .no { position: absolute; left: 14%; top: 15%; font: 900 clamp(40px, 6vw, 88px)/1 "Wide", sans-serif; letter-spacing: -.05em; opacity: .92; }
+  .cover .ttl { position: absolute; left: 14%; bottom: 17%; font: italic clamp(20px, 2.2vw, 32px)/1 "Serif", serif; }
+  .cover .kind { position: absolute; right: 14%; top: 17%; font: 500 10px/1 Inter, sans-serif; letter-spacing: 3px; text-transform: uppercase; opacity: .7; }
+  .cover .tap { position: absolute; right: 10%; bottom: 13%; background: var(--paper); color: var(--ink); padding: 9px 14px 8px; transform: rotate(-4deg);
+    font: 500 11px/1 Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; box-shadow: 0 6px 12px rgba(0,0,0,.3); animation: nudge 2.6s ease-in-out infinite; }
+  .cover .tap::after { content: " \2197"; }
+  @keyframes nudge { 0%, 70%, 100% { transform: rotate(-4deg); } 78% { transform: rotate(3deg) scale(1.08); } 86% { transform: rotate(-6deg); } }
+  .cover .backside { transform: rotateY(180deg); background: #e6dfd2; display: grid; place-items: center; color: #6d6577; font: italic 22px/1 "Serif", serif;
+    background-image: linear-gradient(rgba(70,40,130,.07) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(70,40,130,.07) 1.5px, transparent 1.5px); background-size: 24px 24px; }
+  .album:focus-visible .front { outline: 3px solid #fff; outline-offset: 4px; }
+
+  /* rules */
+  .rules { list-style: none; padding: 0; margin: clamp(26px, 3.5vw, 46px) 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(24px, 4vw, 60px); }
+  .rules li { padding: 22px 0; border-top: 1px solid rgba(255,255,255,.3); }
+  .rules b { display: block; font: 900 clamp(15px, 1.35vw, 19px)/1.25 "Wide", sans-serif; letter-spacing: -.02em; margin-bottom: 6px; }
+  .rules span { color: rgba(255,255,255,.86); line-height: 1.6; font-size: 15px; }
+
+  .end { text-align: center; padding-bottom: clamp(90px, 11vw, 170px) !important; }
+  .ticket { --rot: -2deg; position: relative; display: inline-flex; align-items: stretch; margin-top: 38px; text-decoration: none; color: var(--ink);
+    filter: drop-shadow(0 16px 22px rgba(30,10,70,.45)); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .ticket:hover { transform: rotate(0) translateY(-2px); }
+  .ticket.float { position: fixed; right: clamp(14px, 2.4vw, 32px); bottom: clamp(26px, 4vw, 46px); margin: 0; z-index: 50; transform: rotate(var(--rot));
+    filter: drop-shadow(0 12px 22px rgba(0,0,0,.5)); animation: pop .6s cubic-bezier(.2,1.4,.3,1) 1.2s both; }
+  .ticket.float .main { padding: 14px 20px; font-size: 15px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(30px) rotate(var(--rot)); } }
+  .ticket .main { background: var(--paper); padding: 18px 30px; font: 500 clamp(15px, 1.25vw, 18px)/1.2 Inter, sans-serif; display: flex; align-items: center; border-radius: 6px 0 0 6px; }
+  .ticket .stub { background: var(--ink); color: #fff; display: grid; place-items: center; padding: 0 20px; border-radius: 0 6px 6px 0; border-left: 2px dashed rgba(239,234,224,.5); font-size: 22px; }
+  .ticket .tape { left: -18px; top: -8px; transform: rotate(-24deg); width: 64px; }
+  .fine { margin-top: 18px; font: italic 18px/1.3 "Serif", serif; color: rgba(255,255,255,.8); }
+  footer { text-align: center; padding: 0 0 40px; color: rgba(255,255,255,.7); font-size: 13px; }
+
+  @media (max-width: 800px) {
+    .intro, .plan, .two { grid-template-columns: 1fr; }
+    .intro { padding: 0 0 0 0; } .insta { order: 2; padding: 0 20px 30px; } .looks { max-width: 480px; justify-self: end; }
+    .insta { text-align: center; } .insta p { margin-left: auto; margin-right: auto; }
+    .steps { grid-template-columns: 1fr; max-width: 420px; }
+    .rules { grid-template-columns: 1fr; }
+    .stage { margin-top: -4vw; }
+    /* one column: albums open upward, like a flip-top album, so the cover never leaves the screen */
+    .albums { grid-template-columns: 1fr; gap: 46px; }
+    .albums > .album, .albums > .album:nth-child(odd) { --open: rotateX(178deg); --peek: 0; }
+    .album .cover { transform-origin: center top; }
+    .album:not(.open):hover .cover { transform: rotateX(-10deg); }
+    .cover .backside { transform: rotateX(180deg); }
+    .album:nth-child(odd) .front::after { right: auto; left: 0; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ EDIT HERE ============ -->
+<script>
+const CONFIG = {
+  whatsapp:  "917078343501",                                  // country code + number, digits only
+  message:   "Hi Ujjawal, I want to start the $60/month editing subscription.",
+  instagram: "ujjawalmalik_99",                                // without @
+  /* 7 albums of horizontal (16:9) work. video = an .mp4 link, or a YouTube / Vimeo link.
+     It plays muted and on loop when the album opens. Leave "" until you have the video. */
+  albums: [
+    { title: "Podcast cut",      kind: "Long form",   color: "#1d1a22", video: "" },
+    { title: "Brand film",       kind: "Commercial",  color: "#3b2470", video: "" },
+    { title: "Travel diary",     kind: "Vlog",        color: "#1f3d33", video: "" },
+    { title: "Music video",      kind: "Music",       color: "#6b1f2a", video: "" },
+    { title: "Documentary",      kind: "Story",       color: "#1d2a4a", video: "" },
+    { title: "Event recap",      kind: "Highlights",  color: "#a7781c", video: "" },
+    { title: "YouTube episode",  kind: "Channel",     color: "#e9e1d2", fg: "#1d1a22", video: "" }
+  ]
+};
+</script>
+
+<!-- ================= top: black ================= -->
+<div class="black">
+  <div class="wrap">
+    <header class="top">
+      <a class="back" href="index.html">&larr; Back to portfolio</a>
+      <span class="logo">UJJAWAL</span>
+    </header>
+  </div>
+    <div class="intro">
+      <div class="insta">
+        <span class="label r">My personal Instagram</span>
+        <div class="r"><a class="handle" id="handle" href="https://instagram.com/ujjawalmalik_99" target="_blank" rel="noopener">@ujjawalmalik_99</a></div>
+        <p class="r">This is my personal Instagram. You can DM me any time.</p>
+        <p class="r warn">Only for collabs, not for anything related to this editing work.</p>
+      </div>
+      <div class="looks r" id="looks">
+        <img id="still" src="assets/subscription/look-green.webp" alt="Ujjawal in a green shirt">
+        <canvas id="fluid" aria-label="Stir the photo to reveal a second look"></canvas>
+        <span class="hint" id="hint">Stir the photo</span>
+      </div>
+    </div>
+</div>
+
+<div class="stage"><iframe id="band" src="sections/influencer/index.html?embed&phrase=2%20EDITS%20A%20DAY|clubdiamond|%2460%20A%20MONTH|diamondclub|ONE%20CLIP%20TWO%20STYLES|clubdiamond" title="Influencer" tabindex="-1" aria-hidden="true"></iframe></div>
+
+<!-- ================= bottom: colour ================= -->
+<div class="color">
+  <div class="wrap">
+
+    <section>
+      <span class="label r">Horizontal work</span>
+      <h2 class="mid r">The albums. <em>Tap one open.</em></h2>
+      <div class="albums" id="albums"></div>
+    </section>
+
+    <section class="plan">
+      <div>
+        <span class="label r">The subscription</span>
+        <h1 class="big r">Two edits.<br>Every day.<br><em>One price.</em></h1>
+        <p class="lead r">Send one raw clip a day. It comes back edited twice, in two different styles.</p>
+      </div>
+      <div class="tagshadow r"><div class="pricetag paper">
+        <span class="hole"></span>
+        <div class="small">Monthly plan</div>
+        <div class="amount">$60</div>
+        <div class="per">per month, about $1 a video</div>
+        <ul class="ticks"><li>60 finished videos a month</li><li>Cuts, captions, music, motion graphics</li><li>Ready to post in 9:16</li></ul>
+      </div></div>
+    </section>
+
+    <section class="two">
+      <div>
+        <span class="label r">Why two a day</span>
+        <h2 class="mid r">One clip. <em>Two versions.</em></h2>
+        <p class="lead r">Trial reels must be different from your main post. So one raw clip is edited twice: same story, two styles. One for your feed, one for your trial reel.</p>
+      </div>
+      <div class="split r" id="split">
+        <figure class="pol raw"><div class="ph"></div><figcaption>your raw clip</figcaption></figure>
+        <figure class="pol a"><span class="tape"></span><div class="ph"></div><figcaption>style A · main post</figcaption></figure>
+        <figure class="pol b"><span class="tape"></span><div class="ph"></div><figcaption>style B · trial reel</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <span class="label r">How it works</span>
+      <h2 class="mid r">You film. <em>I edit. You post.</em></h2>
+      <div class="steps">
+        <div class="note paper r"><span class="tape"></span><div class="n">01</div><h3>Send a clip</h3><p>One raw clip a day on WhatsApp, with any style or reference you want.</p></div>
+        <div class="note paper r"><span class="tape"></span><div class="n">02</div><h3>I edit it twice</h3><p>Same story, two different looks.</p></div>
+        <div class="note paper r"><span class="tape"></span><div class="n">03</div><h3>You post both</h3><p>One on your main feed, one as a trial reel.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <span class="label r">Good to know</span>
+      <h2 class="mid r">The <em>rules.</em></h2>
+      <ul class="rules">
+        <li class="r"><b>One clip a day</b><span>A missed day does not carry over. Two clips the next day is not part of the plan.</span></li>
+        <li class="r"><b>Up to 120 seconds</b><span>Each raw clip can be up to 2 minutes long.</span></li>
+        <li class="r"><b>Tell me before, not after</b><span>Styles, references or anything special must come with the clip. Finished videos do not get changes, since every clip is already edited twice.</span></li>
+        <li class="r"><b>For Reels, Shorts and TikTok</b><span>Every video is delivered vertical, ready to upload.</span></li>
+      </ul>
+    </section>
+
+    <section class="end">
+      <h2 class="big r">Stop editing.</h2>
+      <h2 class="big r"><em>Start posting.</em></h2>
+      <p class="fine r">Tap the button in the corner to start on WhatsApp.</p>
+    </section>
+  </div>
+  <footer>&copy; Ujjawal, video editor</footer>
+</div>
+
+<a class="ticket float" id="subscribe" href="https://wa.me/917078343501" target="_blank" rel="noopener"><span class="tape"></span><span class="main">Start my subscription</span><span class="stub"><span>&rarr;</span></span></a>
+
+<script>
+/* ---------- links ---------- */
+document.getElementById("subscribe").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(CONFIG.message);
+const handle = document.getElementById("handle");
+handle.href = "https://instagram.com/" + CONFIG.instagram; handle.textContent = "@" + CONFIG.instagram;
+
+/* ---------- albums ---------- */
+const box = document.getElementById("albums");
+CONFIG.albums.forEach((a, i) => {
+  const el = document.createElement("div");
+  el.className = "album r"; el.tabIndex = 0; el.setAttribute("role", "button");
+  el.setAttribute("aria-label", `Open album ${i + 1}: ${a.title}`);
+  el.innerHTML = `<div class="inside"><div class="screen"></div><div class="cap"><span>${a.title}</span><b>${String(i + 1).padStart(2, "0")} / ${String(CONFIG.albums.length).padStart(2, "0")}</b></div></div>
+    <div class="cover" style="--c:${a.color};--fg:${a.fg || "#f4f1ea"}"><div class="front"><span class="kind">${a.kind}</span><span class="no">${String(i + 1).padStart(2, "0")}</span><span class="ttl">${a.title}</span><span class="tap">Tap to open</span></div><div class="backside">tap to close</div></div>`;
+  el.addEventListener("click", () => toggle(el, a));
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(el, a); } });
+  box.appendChild(el);
+});
+function player(url) {
+  if (!url) return `<div class="empty">video coming soon</div>`;
+  let m = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  if (m) return `<iframe src="https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&loop=1&playlist=${m[1]}&controls=0&playsinline=1&rel=0" allow="autoplay; encrypted-media" title="Video"></iframe>`;
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return `<iframe src="https://player.vimeo.com/video/${m[1]}?background=1&autoplay=1&muted=1&loop=1" allow="autoplay" title="Video"></iframe>`;
+  return `<video src="${url}" autoplay muted loop playsinline></video>`;
+}
+function toggle(el, a) {
+  const open = !el.classList.contains("open");
+  document.querySelectorAll(".album.open").forEach(o => { if (o !== el) close(o); });
+  if (!open) return close(el);
+  el.classList.add("open"); el.setAttribute("aria-expanded", "true");
+  const s = el.querySelector(".screen"); clearTimeout(el._t); s.innerHTML = player(a.video);
+  const v = s.querySelector("video"); if (v) { v.muted = true; v.play().catch(() => {}); }
+}
+function close(el) {
+  el.classList.remove("open"); el.setAttribute("aria-expanded", "false");
+  el._t = setTimeout(() => { el.querySelector(".screen").innerHTML = ""; }, 1100);     // stop the video once the cover is shut
+}
+
+/* ---------- reveal on scroll ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const sibs = [...e.target.parentElement.children].filter(n => n.classList.contains("r"));
+  e.target.style.transitionDelay = Math.min(Math.max(sibs.indexOf(e.target), 0), 6) * 70 + "ms";
+  e.target.classList.add("in"); io.unobserve(e.target);
+}), { rootMargin: "0px 0px -8% 0px" });
+document.querySelectorAll(".r").forEach(el => io.observe(el));
+
+/* ---------- influencer band (same messages as index.html) ---------- */
+const band = document.getElementById("band");
+addEventListener("message", e => {
+  if (e.source !== band.contentWindow || !e.data) return;
+  if (e.data.type === "layer-ready") band.contentWindow.postMessage({ type: "layer-play" }, "*");
+  if (e.data.type === "layer-height") band.style.height = e.data.h + "px";
+});
+
+/* ---------- liquid cursor reveal: a real fluid simulation (WebGL2) ----------
+   The pointer stirs a velocity field. Where it stirs, "dye" is added and swirls with the flow;
+   wherever there is dye the black-shirt look shows through, in hard-edged strands. The dye fades,
+   so the green look flows back within a couple of seconds. No WebGL2: the green photo just stays. */
+(() => {
+  const cv = document.getElementById("fluid"), hint = document.getElementById("hint"), host = document.getElementById("looks");
+  const gl = cv.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
+  if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) { cv.remove(); hint.remove(); return; }
+
+  const VS = `#version 300 es
+  in vec2 p; out vec2 uv, L, R, T, B; uniform vec2 tx;
+  void main() { uv = p * .5 + .5; L = uv - vec2(tx.x, 0.); R = uv + vec2(tx.x, 0.); T = uv + vec2(0., tx.y); B = uv - vec2(0., tx.y); gl_Position = vec4(p, 0., 1.); }`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+  const vs = sh(gl.VERTEX_SHADER, VS);
+  function prog(fs) {
+    const p = gl.createProgram(); gl.attachShader(p, vs);
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; in vec2 uv, L, R, T, B; out vec4 o;\n" + fs));
+    gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
+    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+    return { p, u };
+  }
+  let P;
+  try {
+    P = {
+      splat: prog(`uniform sampler2D s; uniform vec3 c; uniform vec2 pt; uniform float r, asp;
+        void main() { vec2 d = uv - pt; d.x *= asp; o = vec4(texture(s, uv).xyz + c * exp(-dot(d, d) / r), 1.); }`),
+      adv: prog(`uniform sampler2D v, s; uniform vec2 tx; uniform float dt, dis;
+        void main() { vec2 c = uv - dt * texture(v, uv).xy * tx; o = texture(s, c) / (1. + dis * dt); }`),
+      curl: prog(`uniform sampler2D v; void main() { o = vec4(.5 * (texture(v, R).y - texture(v, L).y - texture(v, T).x + texture(v, B).x), 0., 0., 1.); }`),
+      vort: prog(`uniform sampler2D v, cu; uniform float k, dt;
+        void main() { float l = texture(cu, L).x, r = texture(cu, R).x, t = texture(cu, T).x, b = texture(cu, B).x, c = texture(cu, uv).x;
+          vec2 f = .5 * vec2(abs(t) - abs(b), abs(r) - abs(l)); f /= length(f) + 1e-4; f *= k * c; f.y *= -1.;
+          o = vec4(texture(v, uv).xy + f * dt, 0., 1.); }`),
+      div: prog(`uniform sampler2D v; void main() { o = vec4(.5 * (texture(v, R).x - texture(v, L).x + texture(v, T).y - texture(v, B).y), 0., 0., 1.); }`),
+      pres: prog(`uniform sampler2D pr, dv; void main() { o = vec4((texture(pr, L).x + texture(pr, R).x + texture(pr, T).x + texture(pr, B).x - texture(dv, uv).x) * .25, 0., 0., 1.); }`),
+      grad: prog(`uniform sampler2D pr, v; void main() { vec2 g = .5 * vec2(texture(pr, R).x - texture(pr, L).x, texture(pr, T).x - texture(pr, B).x); o = vec4(texture(v, uv).xy - g, 0., 1.); }`),
+      scale: prog(`uniform sampler2D s; uniform float k; void main() { o = k * texture(s, uv); }`),
+      show: prog(`uniform sampler2D a, b, d, v;
+        void main() {
+          float dy = texture(d, uv).x; vec2 w = texture(v, uv).xy;
+          float m = smoothstep(.22, .3, dy);                                   // hard-edged strands, like the reference
+          vec2 off = w * .00004; float ol = length(off); if (ol > .004) off *= .004 / ol;   // tiny, capped wobble: faces stay intact
+          vec4 A = texture(a, uv), Bc = texture(b, uv - off * m);
+          vec3 col = mix(A.rgb * A.a, Bc.rgb * Bc.a, m);
+          float rim = smoothstep(.17, .24, dy) * (1. - smoothstep(.24, .31, dy)); // thin wet rim on the edge of each strand
+          col += rim * .14 * max(A.a, Bc.a);
+          float al = max(mix(A.a, Bc.a, m), 0.);
+          o = vec4(min(col, vec3(al)), al); }`)
+    };
+  } catch (err) { console.warn(err); cv.remove(); hint.remove(); return; }
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  function tex(w, h) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b));
+    return t;
+  }
+  function fbo(w, h) {
+    const t = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    return { t, f, w, h };
+  }
+  function dbl(w, h) { let a = fbo(w, h), b = fbo(w, h); return { get r() { return a; }, get w() { return b; }, swap() { [a, b] = [b, a]; } }; }
+  const SW = 96, SH = 128, DW = 288, DH = 384;              // the photo is 3:4
+  const vel = dbl(SW, SH), dye = dbl(DW, DH), pres = dbl(SW, SH), curl = fbo(SW, SH), dv = fbo(SW, SH);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, vel.r.f);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { cv.remove(); hint.remove(); return; }
+
+  const imgs = {};
+  function load(name, src) {
+    return new Promise(res => { const im = new Image(); im.onload = () => {
+      const t = tex(); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); imgs[name] = { t }; res(); }; im.src = src; });
+  }
+  const tx = [1 / SW, 1 / SH];
+  function run(p, U, target) {
+    gl.useProgram(p.p); let unit = 0;
+    for (const k in U) {
+      const loc = p.u[k]; if (loc == null) continue; const v = U[k];
+      if (v && v.t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(loc, unit++); }
+      else if (typeof v === "number") gl.uniform1f(loc, v); else if (v.length === 2) gl.uniform2fv(loc, v); else gl.uniform3fv(loc, v);
+    }
+    if (target) { gl.bindFramebuffer(gl.FRAMEBUFFER, target.f); gl.viewport(0, 0, target.w, target.h); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  const splats = []; let last = null, lastMove = 0, running = false, prev = 0, visible = true;
+  function step(dt) {
+    for (const s of splats.splice(0)) {
+      run(P.splat, { s: vel.r, c: [s.dx, s.dy, 0], pt: [s.x, s.y], r: .002, asp: .75, tx }, vel.w); vel.swap();
+      run(P.splat, { s: dye.r, c: [1.6, 0, 0], pt: [s.x, s.y], r: .0035, asp: .75, tx }, dye.w); dye.swap();
+    }
+    run(P.curl, { v: vel.r, tx }, curl);
+    run(P.vort, { v: vel.r, cu: curl, k: 8, dt, tx }, vel.w); vel.swap();
+    run(P.div, { v: vel.r, tx }, dv);
+    run(P.scale, { s: pres.r, k: .8, tx }, pres.w); pres.swap();
+    for (let i = 0; i < 20; i++) { run(P.pres, { pr: pres.r, dv, tx }, pres.w); pres.swap(); }
+    run(P.grad, { pr: pres.r, v: vel.r, tx }, vel.w); vel.swap();
+    run(P.adv, { v: vel.r, s: vel.r, dt, dis: .8, tx }, vel.w); vel.swap();
+    run(P.adv, { v: vel.r, s: dye.r, dt, dis: 1.25, tx }, dye.w); dye.swap();   // the green look flows back in ~2 s
+  }
+  const show = () => run(P.show, { a: imgs.green, b: imgs.black, d: dye.r, v: vel.r, tx }, null);
+  function loop(now) {
+    const dt = Math.min((now - prev) / 1000, 1 / 30); prev = now;
+    step(dt); show();
+    if (now - lastMove > 4500) {                             // calm again: clear and sleep
+      run(P.scale, { s: dye.r, k: 0, tx }, dye.w); dye.swap(); run(P.scale, { s: vel.r, k: 0, tx }, vel.w); vel.swap();
+      show(); running = false; return;
+    }
+    requestAnimationFrame(loop);
+  }
+  function wake() { if (!running && visible) { running = true; prev = performance.now(); requestAnimationFrame(loop); } }
+  function size() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    if (imgs.green && imgs.black) show();
+  }
+  function move(e) {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = 1 - (e.clientY - r.top) / r.height;
+    if (last) {
+      const dx = x - last.x, dy = y - last.y;
+      if (Math.abs(dx) + Math.abs(dy) > .0005) splats.push({ x, y, dx: dx * SW * 60 * 2.2, dy: dy * SH * 60 * 2.2 });
+    }
+    last = { x, y }; lastMove = performance.now();
+    hint.classList.add("gone"); wake();
+  }
+  cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) move(e); });
+  cv.addEventListener("pointerdown", e => { last = null; move(e); });
+  ["pointerleave", "pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, () => { last = null; }));
+  /* once per visit, the liquid stirs itself across the eyes so the sunglasses flash through:
+     direction, height, wave and speed are random each time */
+  let teased = false;
+  function tease() {
+    if (teased) return; teased = true;
+    const rnd = (a, b) => a + Math.random() * (b - a), ltr = Math.random() < .5;
+    const x0 = ltr ? rnd(.36, .42) : rnd(.8, .86), x1 = ltr ? rnd(.8, .86) : rnd(.36, .42);
+    const y0 = rnd(.62, .66), amp = rnd(.008, .03), freq = rnd(1, 3), ph = rnd(0, 6.28), n = Math.round(rnd(22, 34));
+    let i = 0, px = x0, py = y0;
+    (function go() {
+      const t = ++i / n, x = x0 + (x1 - x0) * t, y = y0 + Math.sin(t * Math.PI * freq + ph) * amp;
+      splats.push({ x, y, dx: (x - px) * SW * 60 * 2.2, dy: (y - py) * SH * 60 * 2.2 }); px = x; py = y;
+      lastMove = performance.now(); wake();
+      if (i < n) requestAnimationFrame(go);
+    })();
+  }
+  new IntersectionObserver(es => { visible = es[0].isIntersecting;
+    if (visible && !teased && imgs.green) setTimeout(tease, rnd0(600, 1300)); }).observe(host);
+  const rnd0 = (a, b) => a + Math.random() * (b - a);
+  Promise.all([load("green", "assets/subscription/look-green.webp"), load("black", "assets/subscription/look-black.webp")]).then(() => { size(); document.getElementById("still").style.visibility = "hidden"; if (visible) setTimeout(tease, rnd0(700, 1400)); });
+  new ResizeObserver(size).observe(host);
+})();
+</script>
+</body>
+</html>
