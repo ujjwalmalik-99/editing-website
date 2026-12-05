@@ -80,9 +80,11 @@
   .leftpage small { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #7a52d6; }
   .leftpage h3 { margin: 8px 0 10px; font: 400 clamp(24px, 2.6vw, 44px)/1.05 "Serif", serif; }
   .leftpage p { font-size: clamp(12px, .95vw, 15px); line-height: 1.6; opacity: .85; margin: 0 0 14px; }
-  .leftpage .meta { font-size: 11px; letter-spacing: 1px; opacity: .65; line-height: 1.8; }
+  .leftpage .sample { border-left: 3px solid #7a52d6; background: rgba(122,82,214,.1); padding: 8px 10px; font-size: clamp(11px, .85vw, 13px); line-height: 1.5; }
+  .leftpage .sample b { display: block; margin-bottom: 2px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #6a3fd0; }
   .leftpage { display: flex; flex-direction: column; justify-content: center; padding: 12% 11%; color: #2a2433;
     background: url(assets/paper.png) #efe8d8; background-size: 256px; background-blend-mode: multiply; overflow-y: auto; overscroll-behavior: contain; }
+  @media (max-width: 640px) { .leftpage, #lidBack { padding: 8% 7%; } .leftpage small, .leftpage .sample b { letter-spacing: 1px; } .leftpage p { margin-bottom: 10px; } }
   .leftpage .hint { margin-top: 16px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a7aa6; }
   /* right-hand pages: two sheets take turns. The sheet you swipe IS the video page, so the video
      turns and folds with the paper; its back is the next left page. */
@@ -103,7 +105,7 @@
 <script>if (parent !== window) document.documentElement.classList.add("embed");</script>
 <div id="root"><div id="fade"></div>
 <div id="stage">
-  <header><h1>MY WORK</h1><p>swipe the shelf · tap a book</p></header>
+  <header><h1>MY WORK</h1><p>one sample each · tap a book</p></header>
   <div id="scene"><div id="world"><div id="plank"></div></div></div>
   <div id="caption"><h2></h2><p></p></div>
   <div id="bar"><i></i></div>
@@ -128,20 +130,28 @@
    video : a file (assets/videos/x.mp4) or a link: YouTube / Shorts, Instagram reel, Vimeo,
            Google Drive (file shared "anyone with the link"), or a direct .mp4 link.
    ====================================================================== */
-/* A book = one category. Its "videos" list holds every edit in that category: the open book shows
-   the first one, and Next / Previous on the left page turn to the others (left page = that edit's text).
-   Books without a "videos" list show their own single video (the fields below). */
+/* One book = one category, showing one sample edit. */
 const BOOKS = [
-  { title: "Brand Film",   color: "#4b2a8c", thumb: "assets/thumbs/t1.jpg", tag: "Commercial",
-    videos: [
-      { video: "assets/videos/v1.mp4", title: "Brand Film", client: "Client name", year: 2024, details: "Write what you did on this project: concept, edit, colour, motion." },
-      { video: "assets/videos/v3.mp4", title: "Brand Film II", client: "Client name", year: 2025, details: "Second edit in this category: replace with your own video link and text." },
-    ] },
-  { title: "Reels Pack",   color: "#8f2d1c", thumb: "assets/thumbs/t2.jpg", video: "assets/videos/v2.mp4", tag: "Short-form",      year: 2025, client: "Client name", details: "Hook-first vertical edits with captions and sound design, built for retention." },
-  { title: "Motion Promo", color: "#0f5a4a", thumb: "assets/thumbs/t3.jpg", video: "assets/videos/v3.mp4", tag: "Motion graphics", year: 2025, client: "Client name", details: "Kinetic type and 2D motion explaining the product in under 30 seconds." },
-  { title: "YouTube Edit", color: "#1c3170", thumb: "assets/thumbs/t4.jpg", video: "assets/videos/v4.mp4", tag: "Long-form",       year: 2024, client: "Client name", details: "Pacing, b-roll, zooms and graphics for a long-form channel episode." },
-  { title: "Color Grade",  color: "#6d1230", thumb: "assets/thumbs/t5.jpg", video: "assets/videos/v5.mp4", tag: "Colour grading",  year: 2023, client: "Client name", details: "Look development and grading in DaVinci Resolve." },
-  { title: "UGC Ad",       color: "#26262b", thumb: "assets/thumbs/t6.jpg", video: "assets/videos/v6.mp4", tag: "UGC ads",         year: 2025, client: "Client name", details: "Creator-style ad with fast cuts, captions and a clear call to action." },
+  { title: "Brand Film", color: "#8e1b20", tag: "Brand ads", year: 2026,
+    thumb: "https://ik.imagekit.io/owsrw93we/image.jpg?updatedAt=1796507895606&tr=w-720",
+    video: "https://ik.imagekit.io/owsrw93we/1cd39f15-02e0-47d6-b75e-84e435587089.mp4?updatedAt=1796505638918",
+    details: "A summer cola ad. Quick cuts on the beat, bright colours and a fun party mood that keeps the drink in focus." },
+  { title: "Reels", color: "#4f7442", tag: "Short videos", year: 2026,
+    thumb: "https://ik.imagekit.io/owsrw93we/professional-916-vertical-photo.jpg?updatedAt=1796507895606&tr=w-720",
+    video: "https://ik.imagekit.io/owsrw93we/21be5cf6-8f01-4de7-8162-dc7510116959.mp4?updatedAt=1796505636566",
+    details: "A talking-head story. Big captions and simple pop-ups help people follow every line and watch till the end." },
+  { title: "Motion", color: "#8a4b17", tag: "Motion graphics", year: 2025,
+    thumb: "https://ik.imagekit.io/owsrw93we/creative-high-end-916-vertical.jpg?updatedAt=1796507895254&tr=w-720",
+    video: "https://ik.imagekit.io/owsrw93we/095b9fd0-ecce-4574-8dce-3ee382d03f44.mp4?updatedAt=1796505632242",
+    details: "A product animation for cold coffee. Moving cans, flying beans and ice, and a new colour for every flavour." },
+  { title: "YouTube Edit", color: "#5c4630", tag: "Podcast trailer", year: 2025,
+    thumb: "https://ik.imagekit.io/owsrw93we/clean-916-vertical-comparison.jpg?updatedAt=1796507895565&tr=w-720",
+    video: "https://ik.imagekit.io/owsrw93we/e67cae44-5067-41e2-a42a-bc24107edc3a.mp4?updatedAt=1796505636997",
+    details: "A podcast trailer shown next to the raw footage, so you can see what the captions, graphics and pacing add." },
+  { title: "Colour Grade", color: "#3d5a61", tag: "Colour grading", year: 2026,
+    thumb: "https://ik.imagekit.io/owsrw93we/creative-artistic-916-vertical.jpg?updatedAt=1796507895356&tr=w-720",
+    video: "https://ik.imagekit.io/owsrw93we/c81da1c9-1dcb-425a-a8b4-3fb746111ca5.mp4?updatedAt=1796505631222",
+    details: "One shot, graded step by step from flat raw footage to the final look: contrast, saturation and skin tones." },
 ];
 
 /* ====================================================================== */
@@ -264,8 +274,9 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 function textHTML(b, k) {                       // a left page: the text of edit k
   const list = items(b), it = list[k];
   const hint = list.length < 2 ? "" : `${k + 1} / ${list.length}` + (k < list.length - 1 ? " · swipe the page to turn ›" : " · ‹ swipe back");
-  return `<small>${esc(b.tag)} · ${esc(it.year || b.year || "")}</small><h3>${esc(it.title || b.title)}</h3><p>${esc(it.details || "")}</p>
-    <div class="meta">Client — ${esc(it.client || "")}<br>Year — ${esc(it.year || "")}</div><div class="hint">${hint}</div>`;
+  const name = it.title || b.title;
+  return `<small>${esc(b.tag)} · ${esc(it.year || b.year || "")}</small><h3>${esc(name)}</h3><p>${esc(it.details || "")}</p>
+    <div class="sample"><b>Just one sample</b>This is a single example of our ${esc(b.tag.toLowerCase())} work. We have edited many more.</div><div class="hint">${hint}</div>`;
 }
 function fillLeft(b, k) { $("lidBack").innerHTML = textHTML(b, k); }
 
@@ -448,7 +459,7 @@ function mountVideo(u, sheet = cur) {
   const box = sheet.querySelector(".face"), info = linkInfo(u);
   if (info.embed) { box.innerHTML = `<iframe src="${info.embed}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`; return {}; }
   box.innerHTML = '<video playsinline controls preload="metadata"></video>';
-  const v = box.firstChild; v.src = u; return v;
+  const v = box.firstChild, b = BOOKS.find(x => x.video === u); if (b) v.poster = b.thumb; v.src = u; return v;
 }
 function stopVideo() { pauseIn(cur); setTimeout(() => { if (openIdx < 0) { clearSheet(cur); clearSheet(spare); } }, 1800); }
 // covers: empty thumb + YouTube link -> the video's own thumbnail
