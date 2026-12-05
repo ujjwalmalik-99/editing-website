@@ -152,17 +152,7 @@
   .showbox .cap { position: absolute; left: 18px; right: 18px; bottom: 12px; display: flex; justify-content: space-between; color: var(--ink); font: italic clamp(15px, 1.4vw, 19px)/1 "Serif", serif; }
   .showbox .cap b { font: 900 11px/1 "Wide", sans-serif; letter-spacing: 1px; align-self: center; }
   .yt { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #0b0a0c; }
-  .yt .host, .yt iframe { position: absolute; left: 0; top: -60px; width: 100%; height: calc(100% + 120px); border: 0; pointer-events: none; }   /* title bar and bottom bar pushed outside the frame */
-  .yt .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s; }
-  .yt.playing .poster { opacity: 0; }
-  .yt .shield { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: transparent; border: 0; padding: 0; }
-  .yt .pp { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; background: rgba(244,241,234,.92); z-index: 3; pointer-events: none;
-    box-shadow: 0 8px 22px rgba(0,0,0,.45); transition: opacity .3s, transform .3s; }
-  .yt .pp::after { content: ""; position: absolute; left: 29px; top: 22px; border-left: 22px solid var(--ink); border-top: 15px solid transparent; border-bottom: 15px solid transparent; }
-  .yt.playing .pp { opacity: 0; transform: scale(.8); }
-  .yt .snd { position: absolute; right: 12px; bottom: 12px; z-index: 3; padding: 8px 12px 7px; border-radius: 30px; background: rgba(244,241,234,.92); color: var(--ink);
-    font: 500 11px/1 Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity .3s; }
-  .yt.muted.playing .snd { opacity: 1; }
+  .yt .host, .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .pol .ph { position: relative; overflow: hidden; }
   .pol .ph .host, .pol .ph iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
   .pol .ph.on .host, .pol .ph.on iframe { opacity: 1; }
@@ -244,7 +234,7 @@ const CONFIG = {
   whatsapp:  "917078343501",                                  // country code + number, digits only
   message:   "Hi Ujjawal, I want to start the $60/month editing subscription.",
   instagram: "ujjawalmalik_99",                                // without @
-  /* YouTube links. main = the "See how it works" video (sound on, never paused by the page).
+  /* YouTube links. main = the "See how it works" video (plain YouTube player, press play).
      raw / styleA / styleB = the three shorts in "One clip. Two versions." (muted, looping, all together). */
   videos: {
     main:   "https://youtu.be/H1xl39CT5gY",
@@ -286,8 +276,8 @@ const CONFIG = {
       <span class="label r">The edit</span>
       <h2 class="mid r">See how <em>it works.</em></h2>
       <div class="showbox r" id="how"><span class="tape"></span>
-        <div class="yt" id="mainVid"><div class="host"></div><img class="poster" alt=""><button class="shield" aria-label="Turn the sound on"></button><span class="pp"></span><span class="snd">Tap for sound</span></div>
-        <div class="cap"><span>Tap for sound</span><b>UJJAWAL &middot; EDIT</b></div>
+        <div class="yt" id="mainVid"><div class="host"></div></div>
+        <div class="cap"><span>Press play to watch</span><b>UJJAWAL &middot; EDIT</b></div>
       </div>
     </section>
 
@@ -422,8 +412,7 @@ document.getElementById("igdm").href = "https://ig.me/m/" + CONFIG.instagram;
 /* ---------- YouTube videos ----------
    The YouTube player sits under a transparent shield: no YouTube buttons, title or links can be tapped.
    Its own top and bottom bars are pushed outside the frame, and while paused a still picture covers it.
-   main: plays when it comes on screen (with sound; if the browser blocks sound before the first tap it
-         starts muted and the sound comes on with a tap). Nothing pauses or mutes it: no pause on tap or scroll.
+   main: not covered; it is a normal YouTube player (see below).
    shorts: muted, looping, all three play together while the section is on screen, pause when it is not. */
 const ytId = u => (String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
 const ytReady = new Promise(res => {
@@ -448,33 +437,14 @@ function ytWatch(pl, el, cls, wait = CLEAN) {
 }
 const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, cc_load_policy: 0 });
 
-(() => {   // main video
+(() => {   // main video: plain YouTube player, no autoplay. The tap lands inside YouTube, so it plays with sound.
   const box = document.getElementById("mainVid"), id = ytId(CONFIG.videos.main);
   if (!id) return;
-  box.querySelector(".poster").src = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
-  let p = null, ready = false, inView = false;
-  const playing = () => ready && p.getPlayerState() === YT.PlayerState.PLAYING;
-  const setMuted = m => box.classList.toggle("muted", m);
-  function start(tapped) {
-    if (!ready || !(inView || tapped)) return;
-    if (tapped || !playing()) { p.unMute(); setMuted(false); p.playVideo(); }
-    setTimeout(() => { if (!playing()) { p.mute(); setMuted(true); p.playVideo(); } }, 900);   // sound blocked: play muted
-  }
-  ytReady.then(() => {
-    p = new YT.Player(box.querySelector(".host"), { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: ytVars(id),
-      events: {
-        onReady: () => { ready = true; ytWatch(p, box, "playing", 0); start(); },   // main video: picture shows the moment it plays
-        onStateChange: e => {
-          if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); }
-          if (e.data === YT.PlayerState.PAUSED) setTimeout(() => { if (!document.hidden && p.getPlayerState() === YT.PlayerState.PAUSED) start(); }, 300);   // paused by the device: resume
-        }
-      } });
-  });
-  new IntersectionObserver(([e]) => {
-    inView = e.intersectionRatio >= .5;
-    if (inView) start();
-  }, { threshold: [0, .5] }).observe(box);
-  box.querySelector(".shield").addEventListener("click", () => { start(true); FX.buzz(10); });
+  const f = document.createElement("iframe");
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0`;
+  f.title = "See how it works"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  box.querySelector(".host").replaceWith(f);
 })();
 
 (() => {   // the three shorts: YouTube, muted, started as soon as the page opens and never paused,
