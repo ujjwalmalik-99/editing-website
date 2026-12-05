@@ -166,7 +166,10 @@
     font: 500 11px/1 Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity .3s; }
   .yt.muted.playing .snd { opacity: 1; }
   .pol .ph { position: relative; overflow: hidden; }
-  .pol .ph video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; }
+  .pol .ph .host, .pol .ph iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  .pol .ph.on .host, .pol .ph.on iframe { opacity: 1; }
+  .pol .ph .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pol .ph .poster.wide { transform: scale(1.8); }
   .split .pol .ph { aspect-ratio: 9 / 16; }        /* same shape as the videos: nothing is cut */
 
   /* rules */
@@ -243,12 +246,12 @@ const CONFIG = {
   message:   "Hi Ujjawal, I want to start the $60/month editing subscription.",
   instagram: "ujjawalmalik_99",                                // without @
   /* YouTube links. main = the "See how it works" video (sound on, tap to stop / resume).
-     raw / styleA / styleB = .mp4 files for the three shorts in "One clip. Two versions." (muted, looping, all together). */
+     raw / styleA / styleB = the three shorts in "One clip. Two versions." (muted, looping, all together). */
   videos: {
     main:   "https://youtu.be/H1xl39CT5gY",
-    raw:    "assets/subscription/clips/raw.mp4",          // own files (not YouTube): instant start, no YouTube overlay
-    styleA: "assets/subscription/clips/style-a.mp4",
-    styleB: "assets/subscription/clips/style-b.mp4"
+    raw:    "https://youtube.com/shorts/3RvzerFLxhg",
+    styleA: "https://youtube.com/shorts/S6yOs74urDQ",
+    styleB: "https://youtube.com/shorts/FIdr0O_0io8"
   }};
 </script>
 
@@ -477,16 +480,24 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
   });
 })();
 
-(() => {   // the three shorts: own mp4 files, loaded with the page (not played), muted, looping, all together on screen
-  const vids = [...document.querySelectorAll("#split .ph[data-v]")].map(c => {
-    const src = CONFIG.videos[c.dataset.v], v = document.createElement("video");
-    v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-    v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.disablePictureInPicture = true;
-    v.poster = src.replace(/\.mp4$/, ".jpg"); v.src = src; c.appendChild(v); return v;
-  });
-  new IntersectionObserver(([e]) => {
-    vids.forEach(v => e.isIntersecting ? v.play().catch(() => {}) : v.pause());
-  }, { threshold: .2 }).observe(document.getElementById("split"));
+(() => {   // the three shorts: YouTube, muted, started as soon as the page opens and never paused,
+           // so YouTube's start-up overlay is long gone by the time anyone scrolls down. Hidden behind a cover
+           // until clean, and again for a moment at each loop (ytWatch).
+  ytReady.then(() => document.querySelectorAll("#split .ph[data-v]").forEach(c => {
+    const id = ytId(CONFIG.videos[c.dataset.v]); if (!id) return;
+    const im = document.createElement("img"); im.className = "poster"; im.alt = "";
+    im.onerror = () => { im.onerror = null; im.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; im.classList.add("wide"); };
+    im.src = `https://i.ytimg.com/vi/${id}/oar2.jpg`; c.appendChild(im);
+    const host = document.createElement("div"); host.className = "host"; c.appendChild(host);
+    const pl = new YT.Player(host, { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: { ...ytVars(id), mute: 1, autoplay: 1 },
+      events: {
+        onReady: () => { pl.mute(); pl.playVideo(); ytWatch(pl, c, "on"); },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.ENDED) { pl.seekTo(0); pl.playVideo(); }
+          if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.CUED) pl.playVideo();   // never stays paused
+        }
+      } });
+  }));
 })();
 
 /* ---------- reveal on scroll ---------- */
