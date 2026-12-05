@@ -460,7 +460,7 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
   ytReady.then(() => {
     p = new YT.Player(box.querySelector(".host"), { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: ytVars(id),
       events: {
-        onReady: () => { ready = true; ytWatch(p, box, "playing", 0);   // main video: picture shows the moment it plays start(); },
+        onReady: () => { ready = true; ytWatch(p, box, "playing", 0); start(); },   // main video: picture shows the moment it plays
         onStateChange: e => { if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); } }
       } });
   });
