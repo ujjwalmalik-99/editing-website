@@ -125,17 +125,18 @@
 
   /* one clip, two versions */
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 70px); align-items: center; }
-  .split { position: relative; height: clamp(300px, 32vw, 460px); }
-  .pol { position: absolute; left: 50%; top: 50%; margin: 0; width: clamp(110px, 11vw, 160px); padding: 7px 7px 30px; background: #f2eee6; box-shadow: 0 14px 28px rgba(30,10,70,.4);
+  .split { position: relative; height: clamp(380px, 38vw, 560px); }
+  .pol { position: absolute; left: 50%; top: 50%; margin: 0; width: clamp(128px, 15vw, 214px); padding: 7px 7px 30px; background: #f2eee6; box-shadow: 0 14px 28px rgba(30,10,70,.4);
     transition: transform 1.1s cubic-bezier(.2,.8,.2,1) .2s, opacity .8s .2s; transform: translate(-50%, -50%) rotate(-2deg); }
   .pol .ph { aspect-ratio: 9 / 14; background: linear-gradient(160deg, #2a2730, #121115); }
   .pol figcaption { position: absolute; left: 8px; right: 8px; bottom: 6px; font: italic 15px/1 "Serif", serif; color: #3a3542; white-space: nowrap; }
   .pol .tape { left: 50%; top: -10px; margin-left: -35px; transform: rotate(4deg); width: 70px; }
   .pol.a .ph { background: linear-gradient(160deg, #1d1a22, #3b2470); } .pol.b .ph { background: linear-gradient(160deg, #e8dcff, #a88be6); }
   .pol.a, .pol.b { opacity: 0; }
-  .split.in .pol.raw { opacity: .25; transform: translate(-50%, -50%) scale(.88); }
-  .split.in .pol.a { opacity: 1; transform: translate(-50%, -50%) translateX(-64%) rotate(-7deg); }
-  .split.in .pol.b { opacity: 1; transform: translate(-50%, -50%) translateX(64%) rotate(6deg); }
+  .pol.raw { z-index: 2; }
+  .split.in .pol.raw { opacity: 1; transform: translate(-50%, -50%) rotate(-1deg); }
+  .split.in .pol.a { opacity: 1; transform: translate(-50%, -50%) translateX(-86%) rotate(-7deg); }
+  .split.in .pol.b { opacity: 1; transform: translate(-50%, -50%) translateX(86%) rotate(6deg); }
 
   /* how it works */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 2.6vw, 40px); margin-top: clamp(30px, 4vw, 54px); }
@@ -146,57 +147,30 @@
   .note p { margin: 0; font-size: 15px; line-height: 1.55; color: #4a4552; }
   .steps > :nth-child(1) { --rot: -1.5deg; } .steps > :nth-child(2) { --rot: 1deg; } .steps > :nth-child(3) { --rot: -.5deg; }
 
-  /* ---------- albums: horizontal work. Tap one and it opens in place, like a book ---------- */
-  .albums { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(34px, 5vw, 80px) clamp(26px, 4vw, 64px); margin-top: clamp(36px, 5vw, 70px); }
-  .album { --hinge: left; --open: rotateY(-178deg); position: relative; aspect-ratio: 16 / 10.4; perspective: 2000px; cursor: pointer; outline: none; z-index: 1; }
-  .albums > .album:nth-child(odd) { --hinge: right; --open: rotateY(178deg); }       /* left column opens toward the middle */
-  .album.open { z-index: 6; }
-  .album .inside { position: absolute; inset: 0; border-radius: 6px; padding: 4.2% 4.2% 9%; background: #f2eee6; box-shadow: 0 22px 34px rgba(30,10,70,.4); }
-  .album .screen { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0b0a0c; overflow: hidden; border-radius: 2px; }
-  .album .screen *, .album .cover * { pointer-events: none; }
-  .album .screen video, .album .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-  .album .screen .empty { position: absolute; inset: 0; display: grid; place-items: center; color: #6d6577; font: italic 20px/1 "Serif", serif;
-    background: repeating-linear-gradient(135deg, #141217 0 14px, #18161c 14px 28px); }
-  .album .cap { position: absolute; left: 4.2%; right: 4.2%; bottom: 2.6%; display: flex; justify-content: space-between; color: var(--ink); font: italic 18px/1 "Serif", serif; }
-  .album .cap b { font: 900 11px/1 "Wide", sans-serif; letter-spacing: 1px; align-self: center; }
-  .cover { position: absolute; inset: -1.5% -1.2%; transform-origin: var(--hinge) center; transform-style: preserve-3d;
-    transition: transform 1.1s cubic-bezier(.6,.02,.2,1); }
-  .album:not(.open):hover .cover, .album:not(.open):focus-visible .cover { transform: rotateY(calc(var(--peek, -1) * 14deg)); }
-  .albums > .album:nth-child(odd) { --peek: 1; }
-  .album.open .cover { transform: var(--open); }
-  .cover .front, .cover .backside { position: absolute; inset: 0; border-radius: 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .cover .front { background-color: var(--c, #2a1f45); overflow: hidden;
-    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.08) 0 2px, transparent 2px 5px),
-      linear-gradient(120deg, rgba(255,255,255,.12), transparent 40%, rgba(0,0,0,.25));
-    box-shadow: 0 24px 36px rgba(30,10,70,.45), inset 0 0 0 1px rgba(255,255,255,.08); color: var(--fg, #f4f1ea); }
-  .cover .front::before { content: ""; position: absolute; inset: 7%; border: 1.5px solid currentColor; opacity: .45; border-radius: 3px; }      /* embossed frame */
-  .cover .front::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.08), rgba(0,0,0,.2)); }
-  .album:nth-child(even) .front::after { left: 0; } .album:nth-child(odd) .front::after { right: 0; transform: scaleX(-1); }   /* spine on the hinge side */
-  .cover .no { position: absolute; left: 11%; top: 10.5%; font: 900 clamp(16px, 1.7vw, 24px)/1 "Wide", sans-serif; letter-spacing: -.03em; }
-  .cover .kind { position: absolute; right: 11%; top: 11.5%; font: 500 10px/1 Inter, sans-serif; letter-spacing: 3px; text-transform: uppercase; opacity: .75; }
-  .cover .ttl { position: absolute; left: 11%; bottom: 10%; font: italic clamp(22px, 2.4vw, 34px)/1 "Serif", serif; }
-  /* the cover's thumbnail window: a photo mounted under a paper mat, like an album cut-out */
-  .cover .win { position: absolute; left: 11%; right: 11%; top: 22%; bottom: 27%; overflow: hidden; border-radius: 3px; background: #0b0a0c;
-    box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px rgba(0,0,0,.25), 0 10px 18px rgba(0,0,0,.35); transform: rotate(-.6deg); }
-  .cover .win img, .cover .win video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .cover .win .film { position: absolute; inset: 0; background:
-      radial-gradient(circle at 50% 50%, rgba(143,92,240,.45), transparent 60%),
-      repeating-linear-gradient(90deg, transparent 0 18px, rgba(255,255,255,.05) 18px 19px), linear-gradient(160deg, #26222c, #0e0d10); }
-  .cover .win .film::before, .cover .win .film::after { content: ""; position: absolute; left: 0; right: 0; height: 9%;
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 6px, transparent 6px 14px); }
-  .cover .win .film::before { top: 4%; } .cover .win .film::after { bottom: 4%; }
-  .cover .win .play { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(244,241,234,.92);
-    box-shadow: 0 6px 16px rgba(0,0,0,.4); animation: breathe 2.4s ease-in-out infinite; }
-  .cover .win .play::after { content: ""; position: absolute; left: 18px; top: 14px; border-left: 14px solid var(--ink); border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
-  @keyframes breathe { 50% { transform: scale(1.1); } }
-  .cover .tap { position: absolute; right: 10%; bottom: 13%; background: var(--paper); color: var(--ink); padding: 9px 14px 8px; transform: rotate(-4deg);
-    font: 500 11px/1 Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; box-shadow: 0 6px 12px rgba(0,0,0,.3); animation: nudge 2.6s ease-in-out infinite; }
-  .cover .tap::after { content: " \2197"; }
-  @keyframes nudge { 0%, 70%, 100% { transform: rotate(-4deg); } 78% { transform: rotate(3deg) scale(1.08); } 86% { transform: rotate(-6deg); } }
-  .cover .backside { transform: rotateY(180deg); background: #e6dfd2; padding: 4.2% 4.2% 9%; color: var(--ink);
-    background-image: linear-gradient(rgba(70,40,130,.07) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(70,40,130,.07) 1.5px, transparent 1.5px); background-size: 24px 24px; }
-  .album:focus-visible .front { outline: 3px solid #fff; outline-offset: 4px; }
-  .album .backside .cap { bottom: 2.6%; }
+  /* ---------- see how it works: one big framed video, no YouTube UI ever shown ---------- */
+  .showbox { position: relative; margin: clamp(30px, 4vw, 56px) auto 0; max-width: 980px; padding: clamp(10px, 1.2vw, 16px) clamp(10px, 1.2vw, 16px) clamp(38px, 4vw, 54px);
+    background: #f2eee6; border-radius: 10px; box-shadow: 0 26px 50px rgba(30,10,70,.45), 0 0 0 1px rgba(0,0,0,.06); transform: rotate(-.6deg); }
+  .showbox .tape { left: 50%; top: -12px; margin-left: -45px; transform: rotate(-3deg); width: 90px; }
+  .showbox .cap { position: absolute; left: 18px; right: 18px; bottom: 12px; display: flex; justify-content: space-between; color: var(--ink); font: italic clamp(15px, 1.4vw, 19px)/1 "Serif", serif; }
+  .showbox .cap b { font: 900 11px/1 "Wide", sans-serif; letter-spacing: 1px; align-self: center; }
+  .yt { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #0b0a0c; }
+  .yt .host, .yt iframe { position: absolute; left: 0; top: -60px; width: 100%; height: calc(100% + 120px); border: 0; pointer-events: none; }   /* title bar and bottom bar pushed outside the frame */
+  .yt .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s; }
+  .yt.playing .poster { opacity: 0; }
+  .yt .shield { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: transparent; border: 0; padding: 0; }
+  .yt .pp { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; background: rgba(244,241,234,.92); z-index: 3; pointer-events: none;
+    box-shadow: 0 8px 22px rgba(0,0,0,.45); transition: opacity .3s, transform .3s; }
+  .yt .pp::after { content: ""; position: absolute; left: 29px; top: 22px; border-left: 22px solid var(--ink); border-top: 15px solid transparent; border-bottom: 15px solid transparent; }
+  .yt.playing .pp { opacity: 0; transform: scale(.8); }
+  .yt .snd { position: absolute; right: 12px; bottom: 12px; z-index: 3; padding: 8px 12px 7px; border-radius: 30px; background: rgba(244,241,234,.92); color: var(--ink);
+    font: 500 11px/1 Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .yt.muted.playing .snd { opacity: 1; }
+  /* small shorts inside the polaroids (one clip, two versions): cropped so no YouTube UI shows */
+  .pol .ph { position: relative; overflow: hidden; }
+  .pol .ph .host, .pol .ph iframe { position: absolute; left: -10%; top: -12%; width: 120%; height: 124%; border: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  .pol .ph.on .host, .pol .ph.on iframe { opacity: 1; }
+  .pol .ph .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pol .ph .poster.wide { transform: scale(1.35); }
 
   /* rules */
   .rules { list-style: none; padding: 0; margin: clamp(26px, 3.5vw, 46px) 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(24px, 4vw, 60px); }
@@ -226,6 +200,20 @@
   .sub:hover .go { background: #000; }
   .sub:active .bar { transform: translateY(2px); }
   .sub:focus-visible .bar { outline: 3px solid #fff; outline-offset: 4px; }
+  /* Instagram DM: same shape as the subscribe bar, in Instagram's colours, just under it */
+  .igdm { position: fixed; right: clamp(12px, 2.4vw, 32px); bottom: clamp(22px, 4vw, 44px); z-index: 50; width: clamp(230px, 22vw, 290px); text-decoration: none;
+    opacity: 0; transform: translateY(40px) scale(.9); pointer-events: none; transition: opacity .4s ease .08s, transform .6s cubic-bezier(.2,1.4,.3,1) .08s; }
+  .igdm.show { opacity: 1; transform: none; pointer-events: auto; }
+  .igdm .bar { display: flex; align-items: stretch; border-radius: 14px; overflow: hidden; color: #fff;
+    background: linear-gradient(90deg, #feda75, #fa7e1e 22%, #d62976 50%, #962fbf 78%, #4f5bd5); box-shadow: 0 0 0 3px var(--ink), 0 16px 30px rgba(0,0,0,.45); }
+  .igdm .t { flex: 1; padding: 12px 16px 11px; font: 500 12px/1.25 Inter, sans-serif; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .igdm .t b { font: 900 clamp(15px, 1.4vw, 18px)/1.1 "Wide", sans-serif; letter-spacing: -.02em; text-transform: none; }
+  .igdm .go { display: grid; place-items: center; width: 56px; background: var(--ink); border-left: 2px dashed rgba(255,255,255,.35); }
+  .igdm .go svg { width: 24px; height: 24px; }
+  .igdm:hover .go { background: #000; } .igdm:active .bar { transform: translateY(2px); }
+  .igdm:focus-visible .bar { outline: 3px solid #fff; outline-offset: 4px; }
+  .sub { bottom: calc(clamp(22px, 4vw, 44px) + 72px) !important; }
+  .handle { cursor: default; }
   .ticket.float { position: fixed; right: clamp(14px, 2.4vw, 32px); bottom: clamp(26px, 4vw, 46px); margin: 0; z-index: 50; transform: rotate(var(--rot));
     filter: drop-shadow(0 12px 22px rgba(0,0,0,.5)); animation: pop .6s cubic-bezier(.2,1.4,.3,1) 1.2s both; }
   .ticket.float .main { padding: 14px 20px; font-size: 15px; }
@@ -242,14 +230,10 @@
     .insta { text-align: center; } .insta p { margin-left: auto; margin-right: auto; }
     .steps { grid-template-columns: 1fr; max-width: 420px; }
     .rules { grid-template-columns: 1fr; }
+    .split { height: 400px; } .pol { width: 31vw; max-width: 170px; }
+    .split.in .pol.a { transform: translate(-50%, -50%) translateX(-92%) rotate(-6deg); }
+    .split.in .pol.b { transform: translate(-50%, -50%) translateX(92%) rotate(5deg); }
     .stage { margin-top: -4vw; }
-    /* one column: albums open upward, like a flip-top album, so the cover never leaves the screen */
-    .albums { grid-template-columns: 1fr; gap: 46px; }
-    .albums > .album, .albums > .album:nth-child(odd) { --open: rotateX(178deg); --peek: 0; }
-    .album .cover { transform-origin: center top; }
-    .album:not(.open):hover .cover { transform: rotateX(-10deg); }
-    .cover .backside { transform: rotateX(180deg); }
-    .album:nth-child(odd) .front::after { right: auto; left: 0; transform: none; }
   }
 </style>
 </head>
@@ -261,21 +245,14 @@ const CONFIG = {
   whatsapp:  "917078343501",                                  // country code + number, digits only
   message:   "Hi Ujjawal, I want to start the $60/month editing subscription.",
   instagram: "ujjawalmalik_99",                                // without @
-  /* 7 albums, one per editing style. All videos horizontal (16:9), .mp4 or a YouTube / Vimeo link.
-     They play muted, on loop, from the start every time the album opens.
-     video  = the right-hand page (the finished edit)
-     video2 = the inside of the cover (for example the edit timeline, to show it is really edited by hand)
-     thumb  = optional cover picture; without it the cover shows the first frame of "video" (.mp4 only) */
-  albums: [
-    { title: "Style 1", color: "#1d1a22", thumb: "", video: "", video2: "" },
-    { title: "Style 2", color: "#3b2470", thumb: "", video: "", video2: "" },
-    { title: "Style 3", color: "#1f3d33", thumb: "", video: "", video2: "" },
-    { title: "Style 4", color: "#6b1f2a", thumb: "", video: "", video2: "" },
-    { title: "Style 5", color: "#1d2a4a", thumb: "", video: "", video2: "" },
-    { title: "Style 6", color: "#a7781c", thumb: "", video: "", video2: "" },
-    { title: "Style 7", color: "#e9e1d2", fg: "#1d1a22", thumb: "", video: "", video2: "" }
-  ]
-};
+  /* YouTube links. main = the "See how it works" video (sound on, tap to stop / resume).
+     raw / styleA / styleB = the three shorts in "One clip. Two versions." (muted, looping, all together). */
+  videos: {
+    main:   "https://youtu.be/H1xl39CT5gY",
+    raw:    "https://youtube.com/shorts/3RvzerFLxhg",
+    styleA: "https://youtube.com/shorts/S6yOs74urDQ",
+    styleB: "https://youtube.com/shorts/FIdr0O_0io8"
+  }};
 </script>
 
 <!-- ================= top: black ================= -->
@@ -289,7 +266,7 @@ const CONFIG = {
     <div class="intro">
       <div class="insta">
         <span class="label r">My personal Instagram</span>
-        <div class="r"><a class="handle" id="handle" href="https://instagram.com/ujjawalmalik_99" target="_blank" rel="noopener">@ujjawalmalik_99</a></div>
+        <div class="r"><span class="handle" id="handle">@ujjawalmalik_99</span></div>
         <p class="r">This is my personal Instagram. You can DM me any time.</p>
         <p class="r warn">Only for collabs, not for anything related to this editing work.</p>
       </div>
@@ -307,9 +284,12 @@ const CONFIG = {
   <div class="wrap">
 
     <section>
-      <span class="label r">The styles</span>
-      <h2 class="mid r">Pick a style. <em>Tap it open.</em></h2>
-      <div class="albums" id="albums"></div>
+      <span class="label r">The edit</span>
+      <h2 class="mid r">See how <em>it works.</em></h2>
+      <div class="showbox r" id="how"><span class="tape"></span>
+        <div class="yt" id="mainVid"><div class="host"></div><img class="poster" alt=""><button class="shield" aria-label="Play or pause the video"></button><span class="pp"></span><span class="snd">Tap for sound</span></div>
+        <div class="cap"><span>Tap to stop or resume</span><b>UJJAWAL &middot; EDIT</b></div>
+      </div>
     </section>
 
     <section class="plan">
@@ -334,9 +314,9 @@ const CONFIG = {
         <p class="lead r">Trial reels must be different from your main post. So one raw clip is edited twice: same story, two styles. One for your feed, one for your trial reel.</p>
       </div>
       <div class="split r" id="split">
-        <figure class="pol raw"><div class="ph"></div><figcaption>your raw clip</figcaption></figure>
-        <figure class="pol a"><span class="tape"></span><div class="ph"></div><figcaption>style A · main post</figcaption></figure>
-        <figure class="pol b"><span class="tape"></span><div class="ph"></div><figcaption>style B · trial reel</figcaption></figure>
+        <figure class="pol raw"><div class="ph" data-v="raw"></div><figcaption>your raw clip</figcaption></figure>
+        <figure class="pol a"><span class="tape"></span><div class="ph" data-v="styleA"></div><figcaption>style A · main post</figcaption></figure>
+        <figure class="pol b"><span class="tape"></span><div class="ph" data-v="styleB"></div><figcaption>style B · trial reel</figcaption></figure>
       </div>
     </section>
 
@@ -375,6 +355,10 @@ const CONFIG = {
   <span class="bar"><span class="t">Start my<br><b>subscription</b></span><span class="go">&rarr;</span></span>
 </a>
 
+<a class="igdm" id="igdm" href="https://ig.me/m/ujjawalmalik_99" target="_blank" rel="noopener" aria-label="Message me on Instagram">
+  <span class="bar"><span class="t">Message me on<br><b>Instagram DM</b></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span></span>
+</a>
+
 <script>
 /* ---------- soft sound + haptics ----------
    Made live with Web Audio (no files): a papery whoosh for opening an album, a softer one and a
@@ -410,10 +394,10 @@ const FX = (() => {
   };
 })();
 
-/* ---------- subscribe button: hidden until the albums (below the influencer) are on screen ---------- */
+/* ---------- subscribe + Instagram DM buttons: hidden until "See how it works" (below the influencer) is on screen ---------- */
 addEventListener("DOMContentLoaded", () => {
-  const sub = document.getElementById("subscribe"), mark = document.getElementById("albums");
-  const check = () => { const on = mark.getBoundingClientRect().top < innerHeight * .9; if (on !== sub.classList.contains("show")) { sub.classList.toggle("show", on); if (on) FX.tick(); } };
+  const sub = document.getElementById("subscribe"), ig = document.getElementById("igdm"), mark = document.getElementById("how");
+  const check = () => { const on = mark.getBoundingClientRect().top < innerHeight * .9; if (on !== sub.classList.contains("show")) { sub.classList.toggle("show", on); ig.classList.toggle("show", on); if (on) FX.tick(); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
 });
 
@@ -433,52 +417,79 @@ document.getElementById("subscribe").addEventListener("click", e => {
   setTimeout(() => { if (!left && !document.hidden) location.href = waWeb; }, 1600);
 });
 const handle = document.getElementById("handle");
-handle.href = "https://instagram.com/" + CONFIG.instagram; handle.textContent = "@" + CONFIG.instagram;
+handle.textContent = "@" + CONFIG.instagram;                       // shown only, not a link
+document.getElementById("igdm").href = "https://ig.me/m/" + CONFIG.instagram;
 
-/* ---------- albums ---------- */
-const box = document.getElementById("albums");
-const pad = n => String(n).padStart(2, "0");
-const isFile = u => /\.(mp4|webm|mov)(\?|#|$)/i.test(u);
-CONFIG.albums.forEach((a, i) => {
-  const el = document.createElement("div");
-  el.className = "album r"; el.tabIndex = 0; el.setAttribute("role", "button");
-  el.setAttribute("aria-label", `Open ${a.title}`);
-  const thumb = a.thumb ? `<img src="${a.thumb}" alt="" loading="lazy">`
-    : isFile(a.video) ? `<video src="${a.video}#t=0.5" muted playsinline preload="metadata"></video>`
-    : `<div class="film"></div>`;
-  el.innerHTML = `<div class="inside"><div class="screen s1"></div><div class="cap"><span>${a.title} · the edit</span><b>${pad(i + 1)} / ${pad(CONFIG.albums.length)}</b></div></div>
-    <div class="cover" style="--c:${a.color};--fg:${a.fg || "#f4f1ea"}">
-      <div class="front"><span class="no">${pad(i + 1)}</span><span class="kind">Edit style</span><div class="win">${thumb}<span class="play"></span></div><span class="ttl">${a.title}</span><span class="tap">Tap to open</span></div>
-      <div class="backside"><div class="screen s2"></div><div class="cap"><span>Made by hand, not a template</span><b>tap to close</b></div></div></div>`;
-  el.addEventListener("click", () => toggle(el, a));
-  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(el, a); } });
-  box.appendChild(el);
+/* ---------- YouTube videos ----------
+   The YouTube player sits under a transparent shield: no YouTube buttons, title or links can be tapped.
+   Its own top and bottom bars are pushed outside the frame, and while paused a still picture covers it.
+   main: plays when it comes on screen (with sound; if the browser blocks sound before the first tap it
+         starts muted and the sound comes on with the first tap), pauses when scrolled away, tap = stop / resume.
+   shorts: muted, looping, all three play together while the section is on screen, pause when it is not. */
+const ytId = u => (String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+const ytReady = new Promise(res => {
+  window.onYouTubeIframeAPIReady = res;
+  const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t);
 });
-function player(url) {
-  if (!url) return `<div class="empty">video coming soon</div>`;
-  let m = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
-  if (m) return `<iframe src="https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&loop=1&playlist=${m[1]}&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media" title="Video" tabindex="-1"></iframe>`;
-  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (m) return `<iframe src="https://player.vimeo.com/video/${m[1]}?background=1&autoplay=1&muted=1&loop=1" allow="autoplay" title="Video" tabindex="-1"></iframe>`;
-  return `<video src="${url}" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback></video>`;
-}
-function toggle(el, a) {
-  const open = !el.classList.contains("open");
-  document.querySelectorAll(".album.open").forEach(o => { if (o !== el) close(o); });
-  if (!open) return close(el);
-  el.classList.add("open"); el.setAttribute("aria-expanded", "true"); clearTimeout(el._t);
-  // fresh players every time, so a reopened album always starts from the beginning
-  el.querySelector(".s1").innerHTML = player(a.video);
-  el.querySelector(".s2").innerHTML = player(a.video2);
-  el.querySelectorAll(".screen video").forEach(v => { v.muted = true; v.currentTime = 0; v.play().catch(() => {}); });
-  FX.open(); FX.buzz(14);
-}
-function close(el) {
-  el.classList.remove("open"); el.setAttribute("aria-expanded", "false");
-  el.querySelectorAll(".screen video").forEach(v => v.pause());
-  FX.close(); FX.buzz(10);
-  el._t = setTimeout(() => el.querySelectorAll(".screen").forEach(s => s.innerHTML = ""), 1100);   // gone once the cover is shut
-}
+const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1 });
+
+(() => {   // main video
+  const box = document.getElementById("mainVid"), id = ytId(CONFIG.videos.main);
+  if (!id) return;
+  box.querySelector(".poster").src = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+  let p = null, ready = false, inView = false, userPaused = false, gesture = false;
+  const playing = () => ready && p.getPlayerState() === YT.PlayerState.PLAYING;
+  const setMuted = m => box.classList.toggle("muted", m);
+  function start() {
+    if (!ready || userPaused || !inView) return;
+    if (gesture) { p.unMute(); setMuted(false); p.playVideo(); return; }
+    p.unMute(); p.playVideo();
+    setTimeout(() => { if (inView && !userPaused && !playing()) { p.mute(); setMuted(true); p.playVideo(); } }, 700);   // sound blocked: start muted
+  }
+  ytReady.then(() => {
+    p = new YT.Player(box.querySelector(".host"), { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: ytVars(id),
+      events: {
+        onReady: () => { ready = true; start(); },
+        onStateChange: e => { clearTimeout(box._t);   // poster lifts only after YouTube's start-up icons have faded
+          if (e.data === YT.PlayerState.PLAYING) box._t = setTimeout(() => box.classList.add("playing"), 2200);
+          else if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); } else box.classList.remove("playing"); }
+      } });
+  });
+  new IntersectionObserver(([e]) => {
+    inView = e.intersectionRatio >= .5;
+    if (inView) start(); else if (ready) p.pauseVideo();
+  }, { threshold: [0, .5] }).observe(box);
+  box.querySelector(".shield").addEventListener("click", () => {
+    gesture = true; if (!ready) return;
+    if (box.classList.contains("muted") && playing()) { p.unMute(); setMuted(false); return; }   // first tap on a muted start = sound on
+    if (playing()) { userPaused = true; p.pauseVideo(); }
+    else { userPaused = false; p.unMute(); setMuted(false); p.playVideo(); }
+    FX.buzz(10);
+  });
+})();
+
+(() => {   // the three shorts
+  const cells = [...document.querySelectorAll("#split .ph[data-v]")], players = [];
+  let inView = false;
+  ytReady.then(() => cells.forEach(c => {
+    const id = ytId(CONFIG.videos[c.dataset.v]); if (!id) return;
+    const im = document.createElement("img"); im.className = "poster"; im.alt = "";   // vertical cover until the short is really playing
+    im.onerror = () => { im.onerror = null; im.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; im.classList.add("wide"); };
+    im.src = `https://i.ytimg.com/vi/${id}/oar2.jpg`; c.appendChild(im);
+    const host = document.createElement("div"); host.className = "host"; c.appendChild(host);
+    const pl = new YT.Player(host, { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: { ...ytVars(id), mute: 1, autoplay: 0 },
+      events: {
+        onReady: () => { pl.mute(); players.push(pl); if (inView) pl.playVideo(); },
+        onStateChange: e => { clearTimeout(c._t);   // show the short only after YouTube's start-up icons have faded
+          if (e.data === YT.PlayerState.PLAYING) c._t = setTimeout(() => c.classList.add("on"), 2200); else if (e.data !== YT.PlayerState.ENDED) c.classList.remove("on");
+          if (e.data === YT.PlayerState.ENDED) { pl.seekTo(0); pl.playVideo(); } }
+      } });
+  }));
+  new IntersectionObserver(([e]) => {
+    inView = e.isIntersecting;
+    players.forEach(pl => inView ? pl.playVideo() : pl.pauseVideo());
+  }, { threshold: .35 }).observe(document.getElementById("split"));
+})();
 
 /* ---------- reveal on scroll ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => {
