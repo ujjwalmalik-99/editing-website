@@ -64,8 +64,6 @@
   .label.r.in { transform: rotate(var(--rot)); transition-timing-function: ease, cubic-bezier(.3,1.6,.5,1); }
   .paper.r, .tagshadow.r { transform: translateY(-70px) rotate(calc(var(--rot, 0deg) + 10deg)) scale(1.08); }
   .paper.r.in, .tagshadow.r.in { transform: rotate(var(--rot, 0deg)); transition-timing-function: ease, cubic-bezier(.25,1.35,.5,1); }
-  .album.r { transform: perspective(1400px) translateY(80px) rotateX(28deg) scale(.94); }
-  .album.r.in { transform: none; }
   @media (prefers-reduced-motion: reduce) { .r, .r.in { opacity: 1; transform: rotate(var(--rot, 0deg)) !important; clip-path: none !important; filter: none !important; transition: none; } }
 
   /* ================= TOP: black ================= */
@@ -230,6 +228,7 @@
     .insta { text-align: center; } .insta p { margin-left: auto; margin-right: auto; }
     .steps { grid-template-columns: 1fr; max-width: 420px; }
     .rules { grid-template-columns: 1fr; }
+    .end { padding-bottom: 190px !important; }       /* room for the two floating buttons, so they never cover the last line */
     .split { height: 400px; } .pol { width: 31vw; max-width: 170px; }
     .split.in .pol.a { transform: translate(-50%, -50%) translateX(-92%) rotate(-6deg); }
     .split.in .pol.b { transform: translate(-50%, -50%) translateX(92%) rotate(5deg); }
@@ -437,6 +436,8 @@ const ytReady = new Promise(res => {
 const CLEAN = 5;
 function ytWatch(pl, el, cls, wait = CLEAN) {
   let since = null;
+  const noCC = () => { try { pl.unloadModule("captions"); pl.unloadModule("cc"); pl.setOption("captions", "track", {}); } catch (e) {} };
+  pl.addEventListener("onStateChange", e => { if (e.data === 1) noCC(); }); noCC();
   setInterval(() => {
     let st, t, d; try { st = pl.getPlayerState(); t = pl.getCurrentTime(); d = pl.getDuration(); } catch (e) { return; }
     if (st !== 1) { since = null; el.classList.remove(cls); return; }
@@ -445,7 +446,7 @@ function ytWatch(pl, el, cls, wait = CLEAN) {
     if (performance.now() - since >= wait * 1000) el.classList.add(cls);
   }, 200);
 }
-const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1 });
+const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, cc_load_policy: 0 });
 
 (() => {   // main video
   const box = document.getElementById("mainVid"), id = ytId(CONFIG.videos.main);
