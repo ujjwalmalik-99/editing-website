@@ -431,6 +431,20 @@ const ytReady = new Promise(res => {
   window.onYouTubeIframeAPIReady = res;
   const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t);
 });
+/* YouTube shows its overlay (channel name, logo, pause icon) for ~4-5 s every time playback starts, longer on phones.
+   So a player is only shown after it has really played CLEAN seconds in a row, and it loops just before the end
+   (seek, not ENDED), because the end screen and a fresh start would bring the overlay back. */
+const CLEAN = 5;
+function ytWatch(pl, el, cls) {
+  let since = null;
+  setInterval(() => {
+    let st, t, d; try { st = pl.getPlayerState(); t = pl.getCurrentTime(); d = pl.getDuration(); } catch (e) { return; }
+    if (st !== 1) { since = null; el.classList.remove(cls); return; }
+    if (d && t > d - .6) { el.classList.remove(cls); since = performance.now(); pl.seekTo(0, true); return; }   // a seek brings the overlay back too: hide again
+    if (since === null) since = performance.now();
+    if (performance.now() - since > CLEAN * 1000) el.classList.add(cls);
+  }, 200);
+}
 const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1 });
 
 (() => {   // main video
@@ -449,10 +463,8 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
   ytReady.then(() => {
     p = new YT.Player(box.querySelector(".host"), { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: ytVars(id),
       events: {
-        onReady: () => { ready = true; start(); },
-        onStateChange: e => { clearTimeout(box._t);   // poster lifts only after YouTube's start-up icons have faded
-          if (e.data === YT.PlayerState.PLAYING) box._t = setTimeout(() => box.classList.add("playing"), 2200);
-          else if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); } else box.classList.remove("playing"); }
+        onReady: () => { ready = true; ytWatch(p, box, "playing"); start(); },
+        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); } }
       } });
   });
   new IntersectionObserver(([e]) => {
@@ -479,10 +491,8 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
     const host = document.createElement("div"); host.className = "host"; c.appendChild(host);
     const pl = new YT.Player(host, { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: { ...ytVars(id), mute: 1, autoplay: 0 },
       events: {
-        onReady: () => { pl.mute(); players.push(pl); if (inView) pl.playVideo(); },
-        onStateChange: e => { clearTimeout(c._t);   // show the short only after YouTube's start-up icons have faded
-          if (e.data === YT.PlayerState.PLAYING) c._t = setTimeout(() => c.classList.add("on"), 2200); else if (e.data !== YT.PlayerState.ENDED) c.classList.remove("on");
-          if (e.data === YT.PlayerState.ENDED) { pl.seekTo(0); pl.playVideo(); } }
+        onReady: () => { pl.mute(); players.push(pl); ytWatch(pl, c, "on"); if (inView) pl.playVideo(); },
+        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) { pl.seekTo(0); pl.playVideo(); } }
       } });
   }));
   new IntersectionObserver(([e]) => {
