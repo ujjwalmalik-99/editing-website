@@ -432,14 +432,14 @@ const ytReady = new Promise(res => {
    So a player is only shown after it has really played CLEAN seconds in a row, and it loops just before the end
    (seek, not ENDED), because the end screen and a fresh start would bring the overlay back. */
 const CLEAN = 5;
-function ytWatch(pl, el, cls) {
+function ytWatch(pl, el, cls, wait = CLEAN) {
   let since = null;
   setInterval(() => {
     let st, t, d; try { st = pl.getPlayerState(); t = pl.getCurrentTime(); d = pl.getDuration(); } catch (e) { return; }
     if (st !== 1) { since = null; el.classList.remove(cls); return; }
     if (d && t > d - .6) { el.classList.remove(cls); since = performance.now(); pl.seekTo(0, true); return; }   // a seek brings the overlay back too: hide again
     if (since === null) since = performance.now();
-    if (performance.now() - since > CLEAN * 1000) el.classList.add(cls);
+    if (performance.now() - since >= wait * 1000) el.classList.add(cls);
   }, 200);
 }
 const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1 });
@@ -460,7 +460,7 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
   ytReady.then(() => {
     p = new YT.Player(box.querySelector(".host"), { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: ytVars(id),
       events: {
-        onReady: () => { ready = true; ytWatch(p, box, "playing"); start(); },
+        onReady: () => { ready = true; ytWatch(p, box, "playing", 0);   // main video: picture shows the moment it plays start(); },
         onStateChange: e => { if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); } }
       } });
   });
