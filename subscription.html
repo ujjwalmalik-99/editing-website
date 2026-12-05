@@ -244,7 +244,7 @@ const CONFIG = {
   whatsapp:  "917078343501",                                  // country code + number, digits only
   message:   "Hi Ujjawal, I want to start the $60/month editing subscription.",
   instagram: "ujjawalmalik_99",                                // without @
-  /* YouTube links. main = the "See how it works" video (sound on, tap to stop / resume).
+  /* YouTube links. main = the "See how it works" video (sound on, never paused by the page).
      raw / styleA / styleB = the three shorts in "One clip. Two versions." (muted, looping, all together). */
   videos: {
     main:   "https://youtu.be/H1xl39CT5gY",
@@ -286,8 +286,8 @@ const CONFIG = {
       <span class="label r">The edit</span>
       <h2 class="mid r">See how <em>it works.</em></h2>
       <div class="showbox r" id="how"><span class="tape"></span>
-        <div class="yt" id="mainVid"><div class="host"></div><img class="poster" alt=""><button class="shield" aria-label="Play or pause the video"></button><span class="pp"></span><span class="snd">Tap for sound</span></div>
-        <div class="cap"><span>Tap to stop or resume</span><b>UJJAWAL &middot; EDIT</b></div>
+        <div class="yt" id="mainVid"><div class="host"></div><img class="poster" alt=""><button class="shield" aria-label="Turn the sound on"></button><span class="pp"></span><span class="snd">Tap for sound</span></div>
+        <div class="cap"><span>Tap for sound</span><b>UJJAWAL &middot; EDIT</b></div>
       </div>
     </section>
 
@@ -423,7 +423,7 @@ document.getElementById("igdm").href = "https://ig.me/m/" + CONFIG.instagram;
    The YouTube player sits under a transparent shield: no YouTube buttons, title or links can be tapped.
    Its own top and bottom bars are pushed outside the frame, and while paused a still picture covers it.
    main: plays when it comes on screen (with sound; if the browser blocks sound before the first tap it
-         starts muted and the sound comes on with the first tap), pauses when scrolled away, tap = stop / resume.
+         starts muted and the sound comes on with a tap). Nothing pauses or mutes it: no pause on tap or scroll.
    shorts: muted, looping, all three play together while the section is on screen, pause when it is not. */
 const ytId = u => (String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
 const ytReady = new Promise(res => {
@@ -452,33 +452,29 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
   const box = document.getElementById("mainVid"), id = ytId(CONFIG.videos.main);
   if (!id) return;
   box.querySelector(".poster").src = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
-  let p = null, ready = false, inView = false, userPaused = false, gesture = false;
+  let p = null, ready = false, inView = false;
   const playing = () => ready && p.getPlayerState() === YT.PlayerState.PLAYING;
   const setMuted = m => box.classList.toggle("muted", m);
-  function start() {
-    if (!ready || userPaused || !inView) return;
-    if (gesture) { p.unMute(); setMuted(false); p.playVideo(); return; }
-    p.unMute(); p.playVideo();
-    setTimeout(() => { if (inView && !userPaused && !playing()) { p.mute(); setMuted(true); p.playVideo(); } }, 700);   // sound blocked: start muted
+  function start(tapped) {
+    if (!ready || !(inView || tapped)) return;
+    if (tapped || !playing()) { p.unMute(); setMuted(false); p.playVideo(); }
+    setTimeout(() => { if (!playing()) { p.mute(); setMuted(true); p.playVideo(); } }, 900);   // sound blocked: play muted
   }
   ytReady.then(() => {
     p = new YT.Player(box.querySelector(".host"), { videoId: id, host: "https://www.youtube-nocookie.com", playerVars: ytVars(id),
       events: {
         onReady: () => { ready = true; ytWatch(p, box, "playing", 0); start(); },   // main video: picture shows the moment it plays
-        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); } }
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo(); }
+          if (e.data === YT.PlayerState.PAUSED) setTimeout(() => { if (!document.hidden && p.getPlayerState() === YT.PlayerState.PAUSED) start(); }, 300);   // paused by the device: resume
+        }
       } });
   });
   new IntersectionObserver(([e]) => {
     inView = e.intersectionRatio >= .5;
-    if (inView) start(); else if (ready) p.pauseVideo();
+    if (inView) start();
   }, { threshold: [0, .5] }).observe(box);
-  box.querySelector(".shield").addEventListener("click", () => {
-    gesture = true; if (!ready) return;
-    if (box.classList.contains("muted") && playing()) { p.unMute(); setMuted(false); return; }   // first tap on a muted start = sound on
-    if (playing()) { userPaused = true; p.pauseVideo(); }
-    else { userPaused = false; p.unMute(); setMuted(false); p.playVideo(); }
-    FX.buzz(10);
-  });
+  box.querySelector(".shield").addEventListener("click", () => { start(true); FX.buzz(10); });
 })();
 
 (() => {   // the three shorts: YouTube, muted, started as soon as the page opens and never paused,
@@ -502,14 +498,28 @@ const ytVars = id => ({ controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1
 })();
 
 /* ---------- reveal on scroll ---------- */
-const io = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return;
-  const sibs = [...e.target.parentElement.children].filter(n => n.classList.contains("r"));
-  e.target.style.transitionDelay = Math.min(Math.max(sibs.indexOf(e.target), 0), 6) * 70 + "ms";
-  e.target.classList.add("in"); io.unobserve(e.target);
-  if (!e.target.matches("p, li")) setTimeout(FX.tick, parseFloat(e.target.style.transitionDelay) || 0);
-}), { rootMargin: "0px 0px -8% 0px" });
-document.querySelectorAll(".r").forEach(el => io.observe(el));
+// plays in both directions: appears scrolling down, animates away again scrolling back up.
+// Uses the layout position (offsetTop), which the animation's own transforms do not move, so it cannot flicker.
+const reveals = [...document.querySelectorAll(".r")];
+function reveal() {
+  const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  reveals.forEach(el => {
+    let top = -scrollY; for (let n = el; n; n = n.offsetParent) top += n.offsetTop;
+    const on = top < innerHeight * (end ? 1 : .92);
+    if (on === el.classList.contains("in")) return;
+    const sibs = [...el.parentElement.children].filter(n => n.classList.contains("r"));
+    const delay = on ? Math.min(Math.max(sibs.indexOf(el), 0), 6) * 70 : 0;
+    el.style.transitionDelay = delay + "ms";
+    el.classList.toggle("in", on);
+    if (on && !el.matches("p, li")) setTimeout(FX.tick, delay);
+  });
+}
+let revealQueued = false;
+const queueReveal = () => { if (!revealQueued) { revealQueued = true; requestAnimationFrame(() => { revealQueued = false; reveal(); }); } };
+addEventListener("scroll", queueReveal, { passive: true });
+addEventListener("resize", queueReveal);
+addEventListener("load", queueReveal);
+queueReveal();
 
 /* ---------- first visit tease: page glides down to the influencer band, holds, then glides back up ----------
    Shows visitors there is more below the photo (the photo itself takes the swipe for its liquid effect).
